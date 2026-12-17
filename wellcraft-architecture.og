@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 680" width="1100" height="680">
+  <rect width="1100" height="680" fill="#060809"/>
+  <text x="40" y="52" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="26" font-weight="800">WellCraft — Zero-Cost Architecture &amp; Technical Review</text>
+  <text x="40" y="80" fill="#98A7B6" font-family="system-ui, sans-serif" font-size="14">Next.js 15 Frontend  |  Cloudflare CDN + R2 (WebP/WebM)  |  Free SQL DB  |  Telegram Alerts</text>
+
+  <!-- Frontend Box -->
+  <rect x="40" y="115" width="230" height="120" rx="16" fill="#161A1C" stroke="#353D43" stroke-width="2"/>
+  <text x="60" y="150" fill="#22C55E" font-family="system-ui, sans-serif" font-size="13" font-weight="700">1. FRONTEND (FREE)</text>
+  <text x="60" y="176" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="16" font-weight="700">Next.js 15 + Tailwind</text>
+  <text x="60" y="200" fill="#98A7B6" font-family="system-ui, sans-serif" font-size="12">Vercel / Cloudflare Pages</text>
+  <text x="60" y="218" fill="#98A7B6" font-family="system-ui, sans-serif" font-size="12">SSR + WebP/WebM Client</text>
+
+  <!-- Arrow 1 -->
+  <line x1="270" y1="175" x2="325" y2="175" stroke="#525F6B" stroke-width="2"/>
+
+  <!-- API / Workers Box -->
+  <rect x="325" y="115" width="240" height="120" rx="16" fill="#161A1C" stroke="#353D43" stroke-width="2"/>
+  <text x="345" y="150" fill="#C2D0E0" font-family="system-ui, sans-serif" font-size="13" font-weight="700">2. BACKEND API (FREE)</text>
+  <text x="345" y="176" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="16" font-weight="700">CF Workers (TS / Hono)</text>
+  <text x="345" y="200" fill="#98A7B6" font-family="system-ui, sans-serif" font-size="12">Better than Go-Wasm on CF</text>
+  <text x="345" y="218" fill="#98A7B6" font-family="system-ui, sans-serif" font-size="12">(or Go on Render/Fly Free)</text>
+
+  <!-- Arrow 2 -->
+  <line x1="565" y1="175" x2="620" y2="175" stroke="#525F6B" stroke-width="2"/>
+
+  <!-- Database Box -->
+  <rect x="620" y="115" width="220" height="120" rx="16" fill="#161A1C" stroke="#22C55E" stroke-width="2"/>
+  <text x="640" y="150" fill="#22C55E" font-family="system-ui, sans-serif" font-size="13" font-weight="700">3. REAL DATABASE (FREE)</text>
+  <text x="640" y="176" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="16" font-weight="700">Supabase / Neon SQL</text>
+  <text x="640" y="200" fill="#98A7B6" font-family="system-ui, sans-serif" font-size="12">500MB Free Postgres</text>
+  <text x="640" y="218" fill="#98A7B6" font-family="system-ui, sans-serif" font-size="12">Safe CraftCoins &amp; Escrow</text>
+
+  <!-- Media Storage Box -->
+  <rect x="860" y="115" width="200" height="120" rx="16" fill="#161A1C" stroke="#353D43" stroke-width="2"/>
+  <text x="880" y="150" fill="#C2D0E0" font-family="system-ui, sans-serif" font-size="13" font-weight="700">4. MEDIA + CDN (FREE)</text>
+  <text x="880" y="176" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="16" font-weight="700">Cloudflare R2 + CDN</text>
+  <text x="880" y="200" fill="#98A7B6" font-family="system-ui, sans-serif" font-size="12">10GB Free, 0 Egress Fee</text>
+  <text x="880" y="218" fill="#98A7B6" font-family="system-ui, sans-serif" font-size="12">Public WebP &amp; WebM URLs</text>
+
+  <!-- Warning Box: Telegram as DB -->
+  <rect x="40" y="275" width="1020" height="365" rx="16" fill="#111517" stroke="#353D43" stroke-width="1.5"/>
+  <text x="65" y="315" fill="#F59E0B" font-family="system-ui, sans-serif" font-size="16" font-weight="800">KEY ARCHITECTURE DECISIONS (CRISP SUMMARY)</text>
+  <text x="65" y="350" fill="#EBF3F6" font-family="system-ui, sans-serif" font-size="14">1. Go on Cloudflare Workers: Workers run V8 (JS/TS/Wasm), not native Go. Use TS/Hono on Workers, or host Go on Fly/Render free tier.</text>
+  <text x="65" y="382" fill="#EBF3F6" font-family="system-ui, sans-serif" font-size="14">2. Telegram as Main DB (AVOID): Rate limits (30 req/s), no SQL/indexing, no atomic locks for CraftCoins (double-spend risk).</text>
+  <text x="65" y="414" fill="#EBF3F6" font-family="system-ui, sans-serif" font-size="14">3. Telegram Media URLs (RISKY): Direct Bot API file URLs expose your bot token and expire; Telegram ToS restricts commercial CDN abuse.</text>
+  <text x="65" y="446" fill="#22C55E" font-family="system-ui, sans-serif" font-size="14">4. Best Free Media Flow: Client converts to WebP/WebM -&gt; Upload to Cloudflare R2 (10GB free, $0 egress) -&gt; Serve via Cloudflare CDN.</text>
+  <text x="65" y="478" fill="#22C55E" font-family="system-ui, sans-serif" font-size="14">5. Best Free DB Flow: Use Supabase or Neon Postgres (500MB free) for Users, Gigs, Orders, Escrow &amp; CraftCoins transactions.</text>
+  <text x="65" y="510" fill="#C2D0E0" font-family="system-ui, sans-serif" font-size="14">6. Where Telegram Shines: Use Telegram Bot ONLY for instant order alerts, chat notifications &amp; admin logs (100% reliable + free).</text>
+  <text x="65" y="542" fill="#C2D0E0" font-family="system-ui, sans-serif" font-size="14">7. Zero-Cost Launch: Vercel/CF Pages ($0) + Neon/Supabase ($0) + Cloudflare R2 ($0) + Telegram Alerts ($0) = Rs 0/month.</text>
+  <text x="65" y="574" fill="#98A7B6" font-family="system-ui, sans-serif" font-size="14">8. Glimmer Verification: _inspiration_glimmer/index.html is verified from canonical https://glimmer.io/home/.</text>
+  <text x="65" y="606" fill="#98A7B6" font-family="system-ui, sans-serif" font-size="14">9. Handover ZIP: Packed cleanly without node_modules or .next for instant WhatsApp sharing.</text>
+</svg>

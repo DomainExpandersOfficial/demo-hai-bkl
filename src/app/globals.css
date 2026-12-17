@@ -1,0 +1,212 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-inter), "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-display), "Anton", Impact, sans-serif;
+  --color-wc-bg: #000000;
+  --color-wc-surface: #0f0f0f;
+  --color-wc-elevated: #1a1a1a;
+  --color-wc-border: #262626;
+  --color-wc-line: #4d4d4d;
+  --color-wc-muted: #b3b3b3;
+  --color-wc-subtle: #808080;
+  --color-wc-orchid-bg: #1b1340;
+  --color-wc-orchid: #a974ff;
+  --color-wc-seafoam: #30f1c7;
+  --color-wc-cyan: #30c2f2;
+  --color-wc-pink: #ff5975;
+}
+
+:root {
+  color-scheme: dark;
+  --wc-nav-height: 88px;
+}
+
+@media (max-width: 640px) {
+  :root {
+    --wc-nav-height: 68px;
+  }
+}
+
+html,
+body {
+  background-color: #000000;
+  color: #ffffff;
+  font-family: var(--font-inter), "Inter", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #000000;
+}
+::-webkit-scrollbar-thumb {
+  background: #262626;
+  border: 2px solid #000000;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3a3a3a;
+}
+
+::selection {
+  background-color: #a974ff;
+  color: #000000;
+}
+
+.font-display,
+.font-tighttree {
+  font-family: var(--font-display), "Anton", Impact, sans-serif;
+  letter-spacing: -0.01em;
+}
+
+.wc-container {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .wc-container {
+    padding-inline: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .wc-container {
+    padding-inline: 3rem;
+  }
+}
+
+.wc-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  background-color: #ffffff;
+  color: #000000;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1;
+  padding: 0.875rem 1.5rem;
+  transition: background-color 180ms ease;
+  cursor: pointer;
+}
+
+.wc-btn-primary:hover {
+  background-color: rgba(255, 255, 255, 0.85);
+}
+
+.wc-btn-outlined {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  background-color: transparent;
+  color: #ffffff;
+  border: 1px solid #ffffff;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1;
+  padding: 0.875rem 1.5rem;
+  transition: border-color 180ms ease, color 180ms ease, background-color 180ms ease;
+  cursor: pointer;
+}
+
+.wc-btn-outlined:hover {
+  border-color: rgba(255, 255, 255, 0.7);
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+/* Quiet section labels — no decoration, just type */
+.wc-eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #8c8c8c;
+}
+
+@keyframes wc-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.wc-marquee-track {
+  display: inline-flex;
+  width: max-content;
+  animation: wc-marquee 34s linear infinite;
+}
+
+.wc-marquee-track:hover {
+  animation-play-state: paused;
+}
+
+/* Testimonials marquee: soft blurred edges, sharp centre */
+.wc-marquee-fade {
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.wc-marquee-fade-left {
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 35%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 0%, #000 35%, transparent 100%);
+}
+
+.wc-marquee-fade-right {
+  -webkit-mask-image: linear-gradient(to left, #000 0%, #000 35%, transparent 100%);
+  mask-image: linear-gradient(to left, #000 0%, #000 35%, transparent 100%);
+}
+
+@keyframes wc-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  70%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+.wc-crew-pulse {
+  animation: wc-pulse 2.4s ease-out infinite;
+}
+
+/* Service card image zoom on hover */
+.wc-card-img {
+  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wc-service-card:hover .wc-card-img,
+.wc-service-card:focus-visible .wc-card-img {
+  transform: scale(1.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Keep the reviews marquee moving, but gentler when reduced motion is on */
+  .wc-marquee-track {
+    animation-duration: 60s;
+  }
+  .wc-card-img,
+  .wc-crew-pulse {
+    animation: none;
+    transition: none;
+  }
+}

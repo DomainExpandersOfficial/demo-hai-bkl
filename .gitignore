@@ -1,0 +1,12 @@
+node_modules/
+.next/
+out/
+.env*
+!.env.example
+*.log
+.DS_Store
+tsconfig.tsbuildinfo
+.vercel/
+_inspiration_glimmer/
+/glimmer.io
+/kahani-ab-tak.md
