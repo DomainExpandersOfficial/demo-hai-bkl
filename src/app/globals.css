@@ -140,17 +140,20 @@ html {
 
 @keyframes wc-marquee {
   from {
-    transform: translateX(0);
+    transform: translate3d(0, 0, 0);
   }
   to {
-    transform: translateX(-50%);
+    transform: translate3d(-50%, 0, 0);
   }
 }
 
 .wc-marquee-track {
-  display: inline-flex;
+  display: flex;
   width: max-content;
-  animation: wc-marquee 34s linear infinite;
+  will-change: transform;
+  backface-visibility: hidden;
+  transform: translate3d(0, 0, 0);
+  animation: wc-marquee 48s linear infinite;
 }
 
 .wc-marquee-track:hover {

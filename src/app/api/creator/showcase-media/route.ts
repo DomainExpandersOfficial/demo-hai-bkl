@@ -1,0 +1,92 @@
+import { NextResponse } from "next/server";
+import { requireApiRole } from "@/lib/api-auth";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { isUuid, readText } from "@/lib/creator-validation";
+
+export const dynamic = "force-dynamic";
+
+function badRequest(message: string) {
+  return NextResponse.json({ error: message }, { status: 400 });
+}
+
+export async function POST(request: Request) {
+  const guard = await requireApiRole("creator");
+  if (guard.error) return guard.error;
+
+  let body: Record<string, unknown>;
+  try {
+    body = await request.json();
+  } catch {
+    return badRequest("Invalid JSON body.");
+  }
+
+  const showcaseId = readText(body.showcase_id, 50);
+  const mediaType = readText(body.media_type, 20);
+  const storagePath = readText(body.storage_path, 500);
+  const publicUrl = readText(body.public_url, 1000);
+
+  if (!isUuid(showcaseId)) return badRequest("Invalid showcase id.");
+  if (mediaType !== "video") return badRequest("Showcase accepts videos only (WebM).");
+  if (!storagePath || !publicUrl) return badRequest("Upload the media first.");
+  if (!storagePath.toLowerCase().endsWith('.webm') || !publicUrl.toLowerCase().includes('.webm')) {
+    return badRequest("Showcase videos must be in WebM format.");
+  }
+
+  const supabase = await createServerSupabaseClient();
+  const { data: post } = await supabase
+    .from("showcase_posts")
+    .select("id")
+    .eq("id", showcaseId)
+    .eq("creator_id", guard.profile.id)
+    .maybeSingle();
+
+  if (!post) return NextResponse.json({ error: "Showcase post not found." }, { status: 404 });
+
+  const sortOrder = typeof body.sort_order === "number" ? body.sort_order : 0;
+  const { data, error } = await supabase
+    .from("showcase_media")
+    .insert({
+      showcase_id: showcaseId,
+      media_type: mediaType,
+      storage_path: storagePath,
+      public_url: publicUrl,
+      sort_order: sortOrder,
+    })
+    .select("*")
+    .maybeSingle();
+
+  if (error) return badRequest(error.message);
+  return NextResponse.json({ media: data }, { status: 201 });
+}
+
+export async function DELETE(request: Request) {
+  const guard = await requireApiRole("creator");
+  if (guard.error) return guard.error;
+
+  const id = new URL(request.url).searchParams.get("id") ?? "";
+  if (!isUuid(id)) return badRequest("Invalid media id.");
+
+  const supabase = await createServerSupabaseClient();
+  const { data: media } = await supabase
+    .from("showcase_media")
+    .select("id, showcase_id, storage_path")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (!media) return NextResponse.json({ error: "Media not found." }, { status: 404 });
+
+  const { data: post } = await supabase
+    .from("showcase_posts")
+    .select("id")
+    .eq("id", media.showcase_id)
+    .eq("creator_id", guard.profile.id)
+    .maybeSingle();
+
+  if (!post) return NextResponse.json({ error: "Media not found." }, { status: 404 });
+
+  const { error } = await supabase.from("showcase_media").delete().eq("id", id);
+  if (error) return badRequest(error.message);
+
+  await supabase.storage.from("showcase-media").remove([media.storage_path ?? ""]).catch(() => undefined);
+  return NextResponse.json({ ok: true }, { status: 200 });
+}

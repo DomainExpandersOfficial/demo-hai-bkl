@@ -1,11 +1,33 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { Star, Clock, CheckCircle2, ShieldCheck, MessageSquare } from "lucide-react";
+import { Clock, CheckCircle2, MessageSquare, Star } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
-import { SERVICES } from "@/data/mock";
+import { BookNowButton } from "@/components/booking/BookNowButton";
+import { getPublicServiceById, publicServiceToServiceItem } from "@/lib/creator-data";
+import { getCreatorReviews } from "@/lib/client-data";
+import { initialsForName } from "@/lib/media";
+import { formatMoneyFromUsd } from "@/lib/format";
+import { headers } from "next/headers";
 
 export const dynamic = "force-dynamic";
+
+function Unavailable() {
+  return (
+    <div className="min-h-screen flex flex-col bg-black text-white">
+      <Navbar />
+      <main className="wc-container py-24 w-full flex-1 text-center space-y-3">
+        <h1 className="font-display uppercase text-5xl text-white">Service unavailable</h1>
+        <p className="text-sm text-[#999999]">
+          This service is not published. Browse active packages in Explore.
+        </p>
+        <Link href="/explore" className="wc-btn-primary inline-flex py-3 px-6 mt-3">
+          Explore services
+        </Link>
+      </main>
+      <Footer />
+    </div>
+  );
+}
 
 export default async function ServiceDetailPage({
   params,
@@ -13,8 +35,16 @@ export default async function ServiceDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const service = SERVICES.find((s) => s.id === id) ?? SERVICES[0];
-  if (!service) notFound();
+  const record = await getPublicServiceById(id);
+  if (!record) return <Unavailable />;
+
+  const [service, reviews] = await Promise.all([
+    publicServiceToServiceItem(record),
+    getCreatorReviews(record.creator_id),
+  ]);
+  const h = await headers();
+  const countryCode = h.get("x-vercel-ip-country") || h.get("x-country-code") || "US";
+  const priceLabel = formatMoneyFromUsd(service.price, { countryCode });
 
   return (
     <div className="min-h-screen flex flex-col bg-black text-white">
@@ -41,31 +71,27 @@ export default async function ServiceDetailPage({
                   className="flex items-center gap-2.5 group"
                 >
                   <span className="w-9 h-9 rounded-full bg-white text-black text-xs font-bold flex items-center justify-center">
-                    {service.freelancerAvatar}
+                    {initialsForName(service.freelancerName)}
                   </span>
                   <span className="font-semibold text-white group-hover:text-[#a974ff] transition">
                     {service.freelancerName}
                   </span>
                 </Link>
                 <span className="text-xs font-semibold px-3 py-1 rounded-full border border-[#333333] text-[#b3b3b3]">
-                  {service.freelancerBadge}
-                </span>
-                <span className="flex items-center gap-1 font-semibold text-white">
-                  <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
-                  {service.rating.toFixed(1)}
-                  <span className="font-normal text-[#808080]">
-                    ({service.reviewCount} reviews)
-                  </span>
+                  {service.freelancerBadge || "Creator"}
                 </span>
               </div>
             </div>
 
             <div className="h-72 sm:h-[420px] rounded-2xl relative overflow-hidden p-8 flex flex-col justify-between text-white border border-[#262626] bg-[#0f0f0f]">
-              <img
-                src={service.image}
-                alt={service.title}
-                className="absolute inset-0 w-full h-full object-cover"
-              />
+              {service.image && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={service.image}
+                  alt={service.title}
+                  className="absolute inset-0 w-full h-full object-cover"
+                />
+              )}
               <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/30" />
               <span className="relative z-10 self-start text-xs font-medium bg-black/70 backdrop-blur-md border border-white/15 px-3.5 py-1.5 rounded-full">
                 Deliverable Preview (WebP / WebM)
@@ -75,31 +101,36 @@ export default async function ServiceDetailPage({
                   {service.category}
                 </p>
                 <p className="text-sm text-[#b3b3b3] mt-2">
-                  Production-ready master files &amp; full commercial rights
+                  Published by a verified WellCraft creator.
                 </p>
               </div>
             </div>
 
             <section className="bg-[#0f0f0f] p-6 sm:p-8 rounded-2xl border border-[#262626] space-y-5">
               <h2 className="text-xl font-bold text-white">About this service</h2>
-              <p className="text-sm sm:text-base text-[#b3b3b3] leading-relaxed">
-                {service.description}
-              </p>
+              {service.description ? (
+                <p className="text-sm sm:text-base text-[#b3b3b3] leading-relaxed">
+                  {service.description}
+                </p>
+              ) : (
+                <p className="text-sm text-[#808080]">No description added yet.</p>
+              )}
 
-              <h3 className="text-xs font-semibold uppercase tracking-widest text-[#808080] pt-4 border-t border-[#262626]">
-                What&apos;s included
-              </h3>
-              <ul className="grid sm:grid-cols-2 gap-3.5">
-                {service.includes.map((item) => (
-                  <li
-                    key={item}
-                    className="flex items-start gap-2.5 text-sm text-[#e5e5e5]"
-                  >
-                    <CheckCircle2 className="w-4 h-4 text-[#30f1c7] shrink-0 mt-0.5" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
+              {service.includes.length > 0 && (
+                <>
+                  <h3 className="text-xs font-semibold uppercase tracking-widest text-[#808080] pt-4 border-t border-[#262626]">
+                    What&apos;s included
+                  </h3>
+                  <ul className="grid sm:grid-cols-2 gap-3.5">
+                    {service.includes.map((item) => (
+                      <li key={item} className="flex items-start gap-2.5 text-sm text-[#e5e5e5]">
+                        <CheckCircle2 className="w-4 h-4 text-[#30f1c7] shrink-0 mt-0.5" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
             </section>
           </div>
 
@@ -109,33 +140,68 @@ export default async function ServiceDetailPage({
                 <span className="text-xs font-semibold uppercase tracking-widest text-[#a974ff]">
                   Standard Package
                 </span>
-                <span className="text-3xl font-black text-white">${service.price}</span>
+                <span className="text-3xl font-black text-white">{priceLabel}</span>
               </div>
-              <p className="text-sm text-[#999999] leading-relaxed">
-                Complete end-to-end delivery with source files and 2 revision rounds.
-              </p>
               <div className="flex items-center gap-5 text-xs font-medium text-[#b3b3b3] py-4 border-y border-[#262626]">
                 <span className="flex items-center gap-1.5">
                   <Clock className="w-4 h-4 text-[#808080]" />
                   {service.deliveryDays} days delivery
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <ShieldCheck className="w-4 h-4 text-[#30f1c7]" />
-                  Escrow protected
+                  <MessageSquare className="w-4 h-4 text-[#30f1c7]" />
+                  Request first
                 </span>
               </div>
               <div className="space-y-3">
-                <Link href="/dashboard/client" className="wc-btn-primary w-full py-3.5">
-                  Book Now (${service.price})
-                </Link>
-                <Link href="/messages" className="wc-btn-outlined w-full py-3.5">
+                <BookNowButton serviceId={service.id} />
+                <p className="text-[11px] text-[#666666] text-center">
+                  Booking request only. No payment or escrow is integrated.
+                </p>
+                <Link
+                  href={`/messages?start_creator=${service.freelancerId}`}
+                  className="wc-btn-outlined w-full py-3.5"
+                >
                   <MessageSquare className="w-4 h-4" />
-                  Message {service.freelancerName.split(" ")[0]}
+                  Message creator
                 </Link>
               </div>
             </div>
           </aside>
         </div>
+
+        <section className="mt-12 pt-10 border-t border-[#262626] space-y-5">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#a974ff]">
+              Verified feedback
+            </p>
+            <h2 className="text-xl font-bold text-white mt-1">
+              Client reviews · {service.rating.toFixed(1)} ({service.reviewCount})
+            </h2>
+          </div>
+          {reviews.length === 0 ? (
+            <p className="text-sm text-[#808080] bg-[#0f0f0f] border border-[#262626] rounded-2xl p-8 text-center">
+              No completed-project reviews yet.
+            </p>
+          ) : (
+            <div className="grid sm:grid-cols-2 gap-4">
+              {reviews.slice(0, 6).map((review) => (
+                <article key={review.id} className="bg-[#0f0f0f] border border-[#262626] rounded-2xl p-5 space-y-2">
+                  <div className="flex items-center gap-1">
+                    {Array.from({ length: review.rating }).map((_, index) => (
+                      <Star key={index} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                    ))}
+                  </div>
+                  <p className="text-sm text-[#e5e5e5] leading-relaxed">
+                    {review.comment || "No written comment."}
+                  </p>
+                  <p className="text-xs text-[#808080]">
+                    {review.client_name} · {new Date(review.created_at).toLocaleDateString("en-IN")}
+                  </p>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
       </main>
 
       <Footer />

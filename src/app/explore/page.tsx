@@ -1,18 +1,37 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Search, SlidersHorizontal } from "lucide-react";
+import { Suspense, useEffect, useState } from "react";
+import { MapPin, Search, SlidersHorizontal, Star, X, Briefcase, Clock, BadgeIndianRupee, Image as ImageIcon, Play, ArrowUpRight } from "lucide-react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { ServiceCard } from "@/components/ServiceCard";
-import { CREATOR_CATEGORIES, type ServiceItem } from "@/types";
+import { CREATOR_CATEGORIES, type Freelancer, type ServiceItem } from "@/types";
+import type { ShowcaseRecord } from "@/types/creator";
+import { detectCountryFromBrowser, formatMoneyFromUsd } from "@/lib/format";
 
-export default function ExplorePage() {
+function ExplorePageContent() {
+  const searchParams = useSearchParams();
   const [services, setServices] = useState<ServiceItem[]>([]);
+  const [showcasePosts, setShowcasePosts] = useState<ShowcaseRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingShowcase, setLoadingShowcase] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [maxPrice, setMaxPrice] = useState<number>(2000);
+  const [maxDeliveryDays, setMaxDeliveryDays] = useState<number>(30);
   const [query, setQuery] = useState<string>("");
+  const [creators, setCreators] = useState<Freelancer[]>([]);
+  const [showFilters, setShowFilters] = useState(false);
+  const [view, setView] = useState<"services" | "showcase">(searchParams.get("view") === "showcase" ? "showcase" : "services");
+  const [countryCode, setCountryCode] = useState("US");
+  useEffect(() => { setCountryCode(detectCountryFromBrowser()); }, []);
+  const budgetLabel = formatMoneyFromUsd(maxPrice, { countryCode });
+
+  useEffect(() => {
+    const v = searchParams.get("view");
+    if (v === "showcase") setView("showcase");
+  }, [searchParams]);
 
   useEffect(() => {
     fetch("/api/services")
@@ -22,135 +41,458 @@ export default function ExplorePage() {
       .finally(() => setLoading(false));
   }, []);
 
+  useEffect(() => {
+    fetch("/api/showcase")
+      .then((res) => res.json())
+      .then((data) => setShowcasePosts(data.posts ?? []))
+      .catch(() => setShowcasePosts([]))
+      .finally(() => setLoadingShowcase(false));
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (query.trim()) params.set("q", query.trim());
+    if (selectedCategory !== "All") params.set("category", selectedCategory);
+    fetch(`/api/freelancers?${params.toString()}`)
+      .then((res) => res.json())
+      .then((data) => setCreators(data.freelancers ?? []))
+      .catch(() => setCreators([]));
+  }, [query, selectedCategory]);
+
   const filtered = services.filter((s) => {
     const matchCat = selectedCategory === "All" || s.category === selectedCategory;
     const matchPrice = s.price <= maxPrice;
+    const matchDelivery = s.deliveryDays <= maxDeliveryDays;
+    const q = query.trim().toLowerCase();
     const matchQuery =
-      !query.trim() ||
-      s.title.toLowerCase().includes(query.toLowerCase()) ||
-      s.freelancerName.toLowerCase().includes(query.toLowerCase());
-    return matchCat && matchPrice && matchQuery;
+      !q ||
+      s.title.toLowerCase().includes(q) ||
+      s.category.toLowerCase().includes(q) ||
+      s.freelancerName.toLowerCase().includes(q);
+    return matchCat && matchPrice && matchQuery && matchDelivery;
   });
 
+  const filteredShowcase = showcasePosts.filter((post) => {
+    const matchCat = selectedCategory === "All" || post.category === selectedCategory;
+    const q = query.trim().toLowerCase();
+    const hay = [post.title, post.description, post.category, post.creator?.full_name, ...(post.tags ?? [])]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+    return matchCat && (!q || hay.includes(q));
+  });
+
+  const activeFilterCount =
+    (selectedCategory !== "All" ? 1 : 0) +
+    (view === "services" && maxPrice !== 2000 ? 1 : 0) +
+    (view === "services" && maxDeliveryDays !== 30 ? 1 : 0);
+
+  function clearFilters() {
+    setSelectedCategory("All");
+    setMaxPrice(2000);
+    setMaxDeliveryDays(30);
+  }
+
   return (
-    <div className="min-h-screen flex flex-col bg-black text-white">
+    <div className="min-h-screen flex flex-col bg-black">
       <Navbar />
 
-      <main className="wc-container py-12 sm:py-16 w-full flex-1">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-10 border-b border-[#262626] mb-10">
-          <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#a974ff]">
-              Marketplace
-            </p>
-            <h1 className="font-display uppercase text-5xl sm:text-7xl leading-[0.9] text-white">
-              Discover Services
-            </h1>
-            <p className="text-sm text-[#999999]">
-              {loading
-                ? "Loading services..."
-                : `Showing ${filtered.length} vetted video, reel & photo packages`}
-            </p>
-          </div>
-
-          <div className="flex items-center bg-[#0f0f0f] border border-[#262626] focus-within:border-white/60 rounded-full px-4 py-2.5 w-full md:w-80 transition">
-            <Search className="w-4 h-4 text-[#808080] mr-2.5 shrink-0" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Filter by keyword or creator..."
-              className="w-full text-sm text-white placeholder:text-[#666666] bg-transparent focus:outline-none"
-            />
-          </div>
-        </div>
-
-        <div className="grid lg:grid-cols-12 gap-8">
-          <aside className="lg:col-span-3 space-y-6">
-            <div className="bg-[#0f0f0f] p-6 rounded-2xl border border-[#262626] space-y-6 sticky top-28">
-              <div className="flex items-center gap-2 font-bold text-sm text-white">
-                <SlidersHorizontal className="w-4 h-4 text-[#a974ff]" />
-                Filters
-              </div>
-
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-widest text-[#808080] mb-3">
-                  Category
+      <main className="flex-1 pt-28 sm:pt-32 pb-20">
+        <div className="wc-container space-y-8">
+          <div className="space-y-5">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#a974ff]">Hire freelance talent</p>
+            <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+              <div className="max-w-3xl">
+                <h1 className="font-display uppercase text-[clamp(2.2rem,5.5vw,4.6rem)] leading-[0.95] tracking-[-0.02em] text-white">
+                  {view === "services" ? "Find the right creator for your project" : "Explore creator work & services"}
+                </h1>
+                <p className="text-[#b3b3b3] text-sm sm:text-base mt-3 max-w-2xl leading-relaxed">
+                  {view === "services"
+                    ? "Browse freelance services from verified creators. Compare packages, delivery time, and pricing before you book."
+                    : "See real published work from creators, then hire the right person for your project from the same place."}
                 </p>
-                <div className="space-y-1">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedCategory("All")}
-                    className={`w-full text-left text-sm px-3 py-2 rounded-lg transition cursor-pointer ${
-                      selectedCategory === "All"
-                        ? "bg-white text-black font-semibold"
-                        : "text-[#b3b3b3] hover:bg-white/5 hover:text-white"
-                    }`}
-                  >
-                    All Categories
-                  </button>
-                  {CREATOR_CATEGORIES.map((c) => (
-                    <button
-                      type="button"
-                      key={c}
-                      onClick={() => setSelectedCategory(c)}
-                      className={`w-full text-left text-sm px-3 py-2 rounded-lg transition cursor-pointer ${
-                        selectedCategory === c
-                          ? "bg-white text-black font-semibold"
-                          : "text-[#b3b3b3] hover:bg-white/5 hover:text-white"
-                      }`}
-                    >
-                      {c}
-                    </button>
-                  ))}
-                </div>
               </div>
-
-              <div className="pt-5 border-t border-[#262626]">
-                <div className="flex items-center justify-between text-xs font-semibold text-white mb-3">
-                  <span>Max Budget</span>
-                  <span className="text-[#30f1c7]">${maxPrice}</span>
-                </div>
+              <div className="relative w-full lg:max-w-md">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#666666]" />
                 <input
-                  type="range"
-                  min={50}
-                  max={2000}
-                  step={50}
-                  value={maxPrice}
-                  onChange={(e) => setMaxPrice(Number(e.target.value))}
-                  className="w-full accent-[#a974ff] cursor-pointer"
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={view === "services" ? "Search services, skills, or creators..." : "Search showcase, creators, or categories..."}
+                  className="w-full pl-11 pr-4 py-3.5 rounded-xl bg-[#0f0f0f] border border-[#2a2a2a] text-sm text-white placeholder:text-[#666666] focus:outline-none focus:border-[#a974ff]/60 transition"
                 />
-                <div className="flex justify-between text-[11px] text-[#666666] mt-1">
-                  <span>$50</span>
-                  <span>$2,000</span>
-                </div>
               </div>
             </div>
-          </aside>
 
-          <div className="lg:col-span-9">
-            {loading ? (
-              <div className="bg-[#0f0f0f] rounded-2xl border border-[#262626] p-12 text-center text-sm text-[#999999]">
-                Fetching services from `/api/services`...
+            <div className="inline-flex items-center gap-1 rounded-xl border border-[#262626] bg-[#0f0f0f] p-1 w-fit">
+              <button
+                type="button"
+                onClick={() => setView("services")}
+                className={`px-4 py-2 rounded-lg text-sm font-semibold transition ${view === "services" ? "bg-white text-black" : "text-[#b3b3b3] hover:text-white"}`}
+              >
+                Services
+              </button>
+              <button
+                type="button"
+                onClick={() => setView("showcase")}
+                className={`px-4 py-2 rounded-lg text-sm font-semibold transition ${view === "showcase" ? "bg-white text-black" : "text-[#b3b3b3] hover:text-white"}`}
+              >
+                Showcase
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border border-[#1f1f1f] bg-[#0b0b0b] rounded-2xl p-3 sm:p-4">
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => setShowFilters((v) => !v)}
+                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold border transition ${
+                  showFilters || activeFilterCount > 0
+                    ? "bg-white text-black border-white"
+                    : "bg-[#141414] text-white border-[#2f2f2f] hover:border-[#555]"
+                }`}
+              >
+                <SlidersHorizontal className="w-4 h-4" />
+                Filters
+                {activeFilterCount > 0 && (
+                  <span className={`text-[11px] px-1.5 py-0.5 rounded-full ${showFilters || activeFilterCount > 0 ? "bg-black text-white" : "bg-[#a974ff] text-black"}`}>
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
+
+              {selectedCategory !== "All" && (
+                <button type="button" onClick={() => setSelectedCategory("All")} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs bg-[#161616] border border-[#333] text-[#e5e5e5] hover:border-[#666]">
+                  {selectedCategory} <X className="w-3 h-3" />
+                </button>
+              )}
+              {view === "services" && maxPrice !== 2000 && (
+                <button type="button" onClick={() => setMaxPrice(2000)} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs bg-[#161616] border border-[#333] text-[#e5e5e5] hover:border-[#666]">
+                  Up to {budgetLabel} <X className="w-3 h-3" />
+                </button>
+              )}
+              {view === "services" && maxDeliveryDays !== 30 && (
+                <button type="button" onClick={() => setMaxDeliveryDays(30)} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs bg-[#161616] border border-[#333] text-[#e5e5e5] hover:border-[#666]">
+                  Within {maxDeliveryDays} days <X className="w-3 h-3" />
+                </button>
+              )}
+              {activeFilterCount > 0 && (
+                <button type="button" onClick={clearFilters} className="text-xs text-[#a974ff] hover:text-white font-semibold px-2">
+                  Clear all
+                </button>
+              )}
+            </div>
+            <p className="text-xs text-[#8a8a8a]">
+              <span className="text-white font-semibold">{view === "services" ? filtered.length : filteredShowcase.length}</span>{" "}
+              {view === "services" ? "services available" : "showcase projects"}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {showFilters && (
+              <aside className="lg:col-span-3">
+                <div className="bg-[#0f0f0f] rounded-2xl border border-[#262626] overflow-hidden lg:sticky lg:top-28">
+                  <div className="px-5 py-4 border-b border-[#262626] flex items-center justify-between">
+                    <div>
+                      <p className="font-bold text-sm text-white">Filters</p>
+                      <p className="text-[11px] text-[#808080] mt-0.5">Refine freelance services</p>
+                    </div>
+                    <button type="button" onClick={() => setShowFilters(false)} className="p-2 rounded-lg hover:bg-white/5 text-[#999] hover:text-white transition" aria-label="Close filters">
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <div className="p-5 space-y-6">
+                    <div>
+                      <div className="flex items-center gap-2 mb-3">
+                        <Briefcase className="w-3.5 h-3.5 text-[#a974ff]" />
+                        <p className="text-[11px] font-semibold uppercase tracking-widest text-[#9a9a9a]">Category</p>
+                      </div>
+                      <div className="space-y-1.5 max-h-64 overflow-y-auto pr-1">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedCategory("All")}
+                          className={`w-full text-left text-sm px-3 py-2.5 rounded-lg transition cursor-pointer border ${
+                            selectedCategory === "All"
+                              ? "bg-white text-black font-semibold border-white"
+                              : "text-[#cfcfcf] border-transparent hover:bg-white/5 hover:text-white"
+                          }`}
+                        >
+                          All categories
+                        </button>
+                        {CREATOR_CATEGORIES.map((c) => (
+                          <button
+                            type="button"
+                            key={c}
+                            onClick={() => setSelectedCategory(c)}
+                            className={`w-full text-left text-sm px-3 py-2.5 rounded-lg transition cursor-pointer border ${
+                              selectedCategory === c
+                                ? "bg-white text-black font-semibold border-white"
+                                : "text-[#cfcfcf] border-transparent hover:bg-white/5 hover:text-white"
+                            }`}
+                          >
+                            {c}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {view === "services" && (
+                      <>
+                        <div className="pt-5 border-t border-[#262626]">
+                          <div className="flex items-center justify-between mb-3">
+                            <div className="flex items-center gap-2">
+                              <BadgeIndianRupee className="w-3.5 h-3.5 text-[#30f1c7]" />
+                              <p className="text-[11px] font-semibold uppercase tracking-widest text-[#9a9a9a]">Max budget</p>
+                            </div>
+                            <span className="text-xs font-semibold text-[#30f1c7]">{budgetLabel}</span>
+                          </div>
+                          <p className="text-[10px] text-[#777] mb-2">Prices auto-convert by location (base USD).</p>
+                          <input
+                            type="range"
+                            min={50}
+                            max={2000}
+                            step={50}
+                            value={maxPrice}
+                            onChange={(e) => setMaxPrice(Number(e.target.value))}
+                            className="w-full accent-[#a974ff] cursor-pointer"
+                          />
+                          <div className="flex justify-between text-[11px] text-[#666666] mt-2">
+                            <span>{formatMoneyFromUsd(50, { countryCode })}</span>
+                            <span>{formatMoneyFromUsd(2000, { countryCode })}</span>
+                          </div>
+                        </div>
+
+                        <div className="pt-5 border-t border-[#262626]">
+                          <div className="flex items-center justify-between mb-3">
+                            <div className="flex items-center gap-2">
+                              <Clock className="w-3.5 h-3.5 text-[#a974ff]" />
+                              <p className="text-[11px] font-semibold uppercase tracking-widest text-[#9a9a9a]">Delivery time</p>
+                            </div>
+                            <span className="text-xs font-semibold text-white">Up to {maxDeliveryDays} days</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={1}
+                            max={30}
+                            step={1}
+                            value={maxDeliveryDays}
+                            onChange={(e) => setMaxDeliveryDays(Number(e.target.value))}
+                            className="w-full accent-[#a974ff] cursor-pointer"
+                          />
+                          <div className="flex justify-between text-[11px] text-[#666666] mt-2">
+                            <span>1 day</span>
+                            <span>30 days</span>
+                          </div>
+                        </div>
+                      </>
+                    )}
+
+                    <button type="button" onClick={clearFilters} className="w-full text-sm font-semibold text-[#cfcfcf] border border-[#333] rounded-xl py-2.5 hover:border-[#666] hover:text-white transition">
+                      Reset filters
+                    </button>
+                  </div>
+                </div>
+              </aside>
+            )}
+
+            <div className={showFilters ? "lg:col-span-9" : "lg:col-span-12"}>
+              {view === "services" ? (
+                loading ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+                    {[1, 2, 3, 4, 5, 6].map((i) => (
+                      <div key={i} className="h-[340px] rounded-2xl border border-[#1f1f1f] bg-[#0f0f0f] animate-pulse" />
+                    ))}
+                  </div>
+                ) : filtered.length === 0 ? (
+                  <div className="rounded-2xl border border-[#262626] bg-[#0f0f0f] py-16 text-center space-y-3">
+                    <p className="text-white font-semibold">No services match your filters</p>
+                    <p className="text-[#808080] text-sm max-w-md mx-auto">
+                      Try a different category, increase your budget, or widen delivery time to see more freelance creators.
+                    </p>
+                    <button type="button" onClick={clearFilters} className="text-sm font-semibold text-[#a974ff] hover:text-white">
+                      Clear filters
+                    </button>
+                  </div>
+                ) : (
+                  <div className={`grid grid-cols-1 sm:grid-cols-2 ${showFilters ? "xl:grid-cols-3" : "xl:grid-cols-4"} gap-5`}>
+                    {filtered.map((service) => (
+                      <ServiceCard key={service.id} service={service} />
+                    ))}
+                  </div>
+                )
+              ) : loadingShowcase ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+                  {[1, 2, 3, 4, 5, 6].map((i) => (
+                    <div key={i} className="aspect-video rounded-2xl border border-[#1f1f1f] bg-[#0f0f0f] animate-pulse" />
+                  ))}
+                </div>
+              ) : filteredShowcase.length === 0 ? (
+                <div className="rounded-2xl border border-[#262626] bg-[#0f0f0f] py-16 text-center space-y-3">
+                  <p className="text-white font-semibold">No showcase projects found</p>
+                  <p className="text-[#808080] text-sm max-w-md mx-auto">
+                    Try a different category or search. Published creator work will appear here.
+                  </p>
+                  <button type="button" onClick={clearFilters} className="text-sm font-semibold text-[#a974ff] hover:text-white">
+                    Clear filters
+                  </button>
+                </div>
+              ) : (
+                <div className={`grid grid-cols-1 sm:grid-cols-2 ${showFilters ? "xl:grid-cols-2" : "xl:grid-cols-3"} gap-5`}>
+                  {filteredShowcase.map((post) => {
+                    const media = post.media?.find((m) => m.media_type === "video") ?? post.media?.[0];
+                    return (
+                      <article key={post.id} className="group bg-[#0f0f0f] rounded-2xl border border-[#262626] overflow-hidden flex flex-col hover:border-white/30 transition">
+                        <div
+                          className="relative aspect-video bg-[#080808] overflow-hidden"
+                          onMouseEnter={(e) => {
+                            const v = e.currentTarget.querySelector("video");
+                            if (v) { v.currentTime = 0; void v.play().catch(() => {}); }
+                          }}
+                          onMouseLeave={(e) => {
+                            const v = e.currentTarget.querySelector("video");
+                            if (v) { v.pause(); v.currentTime = 0; }
+                          }}
+                        >
+                          {media?.media_type === "video" ? (
+                            <video
+                              src={media.public_url}
+                              muted
+                              loop
+                              playsInline
+                              preload="metadata"
+                              className="absolute inset-0 w-full h-full object-cover"
+                            />
+                          ) : media?.public_url ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={media.public_url} alt={post.title} loading="lazy" className="absolute inset-0 w-full h-full object-cover group-hover:scale-[1.03] transition duration-500" />
+                          ) : (
+                            <div className="absolute inset-0 flex items-center justify-center text-[#666666]">
+                              <ImageIcon className="w-8 h-8" />
+                            </div>
+                          )}
+                          {media?.media_type === "video" && (
+                            <>
+                              <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent pointer-events-none" />
+                              <span className="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/70 border border-white/20 flex items-center justify-center pointer-events-none group-hover:opacity-0 transition">
+                                <Play className="w-3.5 h-3.5 text-white fill-white ml-0.5" />
+                              </span>
+                              <span className="absolute bottom-3 left-3 text-[10px] font-semibold tracking-wide text-white/90 bg-black/60 border border-white/10 rounded px-2 py-1 pointer-events-none">
+                                Hover to preview
+                              </span>
+                            </>
+                          )}
+                        </div>
+                        <div className="p-5 flex-1 flex flex-col gap-3">
+                          <div className="flex items-center gap-2">
+                            <span className="w-7 h-7 rounded-full bg-[#1b1340] border border-[#a974ff]/30 text-[#a974ff] flex items-center justify-center text-[10px] font-black shrink-0">
+                              {(post.creator?.full_name ?? "WC").split(" ").map((part) => part[0]).slice(0, 2).join("").toUpperCase()}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold text-white truncate">{post.creator?.full_name ?? "WellCraft Creator"}</p>
+                              <p className="text-[10px] text-[#808080] truncate">{post.creator?.headline || post.category || "Creator"}</p>
+                            </div>
+                          </div>
+                          <h2 className="text-base font-bold text-white leading-snug">{post.title}</h2>
+                          {post.description && <p className="text-xs text-[#999999] leading-relaxed line-clamp-3">{post.description}</p>}
+                          {post.tags && post.tags.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5 mt-auto pt-2">
+                              {post.tags.slice(0, 4).map((tag) => (
+                                <span key={tag} className="text-[10px] font-semibold px-2 py-1 rounded-full bg-[#1a1a1a] border border-[#333333] text-[#b3b3b3]">{tag}</span>
+                              ))}
+                            </div>
+                          )}
+                          <div className="flex items-center gap-4 pt-2">
+                            <Link href={`/freelancers/${post.creator_id}`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#a974ff] hover:text-white transition">
+                              View creator <ArrowUpRight className="w-3.5 h-3.5" />
+                            </Link>
+                            <Link href={`/messages?start_creator=${post.creator_id}`} className="text-xs font-semibold text-[#b3b3b3] hover:text-white transition">
+                              Message
+                            </Link>
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {!loading && creators.length > 0 && (
+            <section className="space-y-5 pt-4">
+              <div className="flex items-end justify-between gap-4">
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#808080] mb-2">Freelancers</p>
+                  <h2 className="font-display uppercase text-3xl sm:text-4xl text-white leading-none">Creators you can hire</h2>
+                </div>
+                <p className="text-xs text-[#808080]">{creators.length} creators</p>
               </div>
-            ) : filtered.length === 0 ? (
-              <div className="bg-[#0f0f0f] rounded-2xl border border-[#262626] p-12 text-center space-y-2">
-                <p className="text-base font-bold text-white">No services found</p>
-                <p className="text-xs text-[#999999]">
-                  Try widening your budget or clearing your keyword filter.
-                </p>
-              </div>
-            ) : (
-              <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-5">
-                {filtered.map((service) => (
-                  <ServiceCard key={service.id} service={service} />
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                {creators.map((creator) => (
+                  <Link
+                    key={creator.id}
+                    href={`/freelancers/${creator.id}`}
+                    className="group rounded-2xl border border-[#262626] bg-[#0f0f0f] p-5 space-y-4 hover:border-[#555555] hover:-translate-y-0.5 transition-all duration-300"
+                  >
+                    <div className="flex items-center gap-3">
+                      {creator.avatarUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={creator.avatarUrl}
+                          alt={creator.name}
+                          className="w-12 h-12 rounded-full object-cover border border-[#333333]"
+                        />
+                      ) : (
+                        <span className="w-12 h-12 rounded-full bg-[#1b1340] text-[#a974ff] flex items-center justify-center text-sm font-black border border-[#3a2a60]">
+                          {creator.initials}
+                        </span>
+                      )}
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-white truncate">{creator.name}</p>
+                        <p className="text-[11px] text-[#999999] truncate">{creator.skills?.[0] ?? "Freelance creator"}{creator.rating > 0 ? " · Rated" : ""}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-[#808080]">
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className="w-3 h-3" />
+                        {creator.location}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-[#f5c518]">
+                        <Star className="w-3 h-3 fill-[#f5c518]" />
+                        <span className="text-white font-semibold">
+                          {creator.reviewCount > 0 ? creator.rating.toFixed(1) : "New"}
+                        </span>
+                      </span>
+                    </div>
+                    {creator.skills.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {creator.skills.slice(0, 3).map((skill) => (
+                          <span key={skill} className="text-[10px] px-2 py-1 rounded-md bg-[#161616] border border-[#2a2a2a] text-[#bdbdbd]">
+                            {skill}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    <p className="text-xs font-semibold text-[#a974ff] group-hover:text-white transition">View profile →</p>
+                  </Link>
                 ))}
               </div>
-            )}
-          </div>
+            </section>
+          )}
         </div>
       </main>
 
       <Footer />
     </div>
+  );
+}
+
+export default function ExplorePage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-black" />}>
+      <ExplorePageContent />
+    </Suspense>
   );
 }

@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Anton, Inter } from "next/font/google";
 import "./globals.css";
-import { WalletProvider } from "@/components/WalletContext";
+import { AuthProvider } from "@/components/AuthContext";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -21,7 +21,7 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
 const siteTitle = "WellCraft — Hire video shooters, reel editors & photo pros";
 const siteDescription =
-  "WellCraft is the creative production network where brands book vetted 4K shooters, Reel editors, colorists and photo retouchers — with reviews, milestones and escrow in one place.";
+  "WellCraft is the creative production network where brands book vetted 4K shooters, Reel editors, colorists and photo retouchers — with real bookings, status tracking and verified reviews in one place.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -77,7 +77,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${inter.variable} ${anton.variable} bg-black`}>
       <body className="min-h-screen flex flex-col bg-black text-white antialiased overflow-x-clip">
-        <WalletProvider>{children}</WalletProvider>
+        <AuthProvider>{children}</AuthProvider>
       </body>
     </html>
   );

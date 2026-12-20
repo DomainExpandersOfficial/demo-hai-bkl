@@ -1,12 +1,85 @@
 import { NextResponse } from "next/server";
-import { SERVICES } from "@/data/mock";
+import { requireApiRole } from "@/lib/api-auth";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import {
+  getPublicServices,
+  publicServicesToServiceItems,
+} from "@/lib/creator-data";
+import {
+  isUuid,
+  readBoolean,
+  readCategory,
+  readPositiveInt,
+  readPrice,
+  readRequiredText,
+  readStringList,
+  readText,
+} from "@/lib/creator-validation";
 
-// Temporary mock response — swap with DB query when backend is ready
+export const dynamic = "force-dynamic";
+
+// Public discovery data only — active services created by real creator accounts.
 export async function GET() {
-  return NextResponse.json({ services: SERVICES }, { status: 200 });
+  const services = await getPublicServices();
+  return NextResponse.json({ services: await publicServicesToServiceItems(services) }, { status: 200 });
 }
 
 export async function POST(request: Request) {
-  const body = await request.json();
-  return NextResponse.json({ message: "Service endpoint ready", data: body }, { status: 201 });
+  const guard = await requireApiRole("creator");
+  if (guard.error) return guard.error;
+
+  let body: Record<string, unknown>;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+
+  const titleResult = readRequiredText(body.title, 160, "Title");
+  if (titleResult.error) return NextResponse.json({ error: titleResult.error }, { status: 400 });
+
+  const price = readPrice(body.price);
+  const deliveryDays = readPositiveInt(body.delivery_days);
+  if (price === null) return NextResponse.json({ error: "Enter a valid price." }, { status: 400 });
+  if (deliveryDays === null) {
+    return NextResponse.json({ error: "Enter a valid delivery time." }, { status: 400 });
+  }
+
+  const supabase = await createServerSupabaseClient();
+  const { data, error } = await supabase
+    .from("creator_services")
+    .insert({
+      creator_id: guard.profile.id,
+      title: titleResult.text!,
+      description: readText(body.description, 2000),
+      category: readCategory(body.category),
+      price,
+      delivery_days: deliveryDays,
+      is_active: readBoolean(body.is_active, true),
+      image_url: readText(body.image_url, 1000),
+      includes: readStringList(body.includes, 20, 120),
+    })
+    .select("id")
+    .maybeSingle();
+
+  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  return NextResponse.json({ id: data?.id ?? null }, { status: 201 });
+}
+
+export async function DELETE(request: Request) {
+  const guard = await requireApiRole("creator");
+  if (guard.error) return guard.error;
+
+  const id = new URL(request.url).searchParams.get("id") ?? "";
+  if (!isUuid(id)) return NextResponse.json({ error: "Invalid service id." }, { status: 400 });
+
+  const supabase = await createServerSupabaseClient();
+  const { error } = await supabase
+    .from("creator_services")
+    .delete()
+    .eq("id", id)
+    .eq("creator_id", guard.profile.id);
+
+  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  return NextResponse.json({ ok: true }, { status: 200 });
 }

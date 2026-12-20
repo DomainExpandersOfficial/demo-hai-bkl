@@ -34,26 +34,7 @@ export interface Freelancer {
   avatarUrl: string;
 }
 
-export interface OrderItem {
-  id: string;
-  title: string;
-  counterparty: string;
-  status: string;
-  due: string;
-  amount: string;
-}
 
-export interface ConversationItem {
-  id: string;
-  name: string;
-  initials: string;
-  role: string;
-  online: boolean;
-  unread: number;
-  lastMessage: string;
-  time: string;
-  messages: { sender: "me" | "them"; text: string; time: string }[];
-}
 
 export const CREATOR_CATEGORIES = [
   "Reel Editing",

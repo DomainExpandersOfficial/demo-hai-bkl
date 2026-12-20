@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, ChevronDown, Coins, Menu, X } from "lucide-react";
-import { useWallet } from "@/components/WalletContext";
+import { ArrowRight, ChevronDown, Menu, X } from "lucide-react";
+import { useAuth } from "@/components/AuthContext";
 
 const BRAND_CARDS = [
   {
@@ -16,14 +16,14 @@ const BRAND_CARDS = [
   {
     href: "/dashboard/client",
     title: "Crew Workspace",
-    desc: "Manage briefs, milestones, active orders, and escrow payouts in one place.",
+    desc: "Manage briefs, booking statuses, active projects, and reviews in one place.",
     image:
       "https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fm=webp&fit=crop&w=480&q=80",
   },
   {
     href: "/dashboard/freelancer",
     title: "WellCraft Select",
-    desc: "Track bookings, monthly earnings, and your public creator studio profile.",
+    desc: "Manage your creator profile, portfolio, services, and incoming leads.",
     image:
       "https://images.unsplash.com/photo-1542038784456-1ea8e935640e?auto=format&fm=webp&fit=crop&w=480&q=80",
   },
@@ -35,7 +35,7 @@ export function Navbar({ transparentOnTop = false }: { transparentOnTop?: boolea
   const [mobileAccordionOpen, setMobileAccordionOpen] = useState(false);
   const [scrollOpacity, setScrollOpacity] = useState(transparentOnTop ? 0 : 1);
   const dropdownRef = useRef<HTMLLIElement>(null);
-  const { isLoggedIn, coins, openTopUp, logout } = useWallet();
+  const { isLoggedIn, logout } = useAuth();
 
   useEffect(() => {
     if (!transparentOnTop) {
@@ -65,14 +65,21 @@ export function Navbar({ transparentOnTop = false }: { transparentOnTop?: boolea
         setMobileOpen(false);
       }
     };
+    const onPointerDown = (e: PointerEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false);
+      }
+    };
     const mq = window.matchMedia("(max-width: 1024px)");
     const onResize = () => {
       if (!mq.matches) setMobileOpen(false);
     };
     window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("pointerdown", onPointerDown);
     mq.addEventListener("change", onResize);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("pointerdown", onPointerDown);
       mq.removeEventListener("change", onResize);
     };
   }, []);
@@ -120,19 +127,9 @@ export function Navbar({ transparentOnTop = false }: { transparentOnTop?: boolea
                   Explore
                 </Link>
               </li>
-              <li>
-                <Link
-                  href="/freelancers/aarav-mehta"
-                  className="hover:text-white/70 transition-colors focus-visible:text-white focus-visible:ring-2 focus-visible:ring-[#a974ff] focus-visible:ring-offset-black"
-                >
-                  Creators
-                </Link>
-              </li>
               <li
                 ref={dropdownRef}
-                onPointerEnter={() => setDropdownOpen(true)}
-                onPointerLeave={() => setDropdownOpen(false)}
-                onFocus={() => setDropdownOpen(true)}
+                className="relative"
                 onBlur={(e) => {
                   if (!e.currentTarget.contains(e.relatedTarget as Node)) {
                     setDropdownOpen(false);
@@ -144,27 +141,30 @@ export function Navbar({ transparentOnTop = false }: { transparentOnTop?: boolea
                   onClick={() => setDropdownOpen((v) => !v)}
                   aria-expanded={dropdownOpen}
                   aria-haspopup="true"
-                  className="inline-flex items-center gap-1 hover:text-white/70 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a974ff] focus-visible:ring-offset-black"
+                  aria-controls="for-brands-menu"
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a974ff] focus-visible:ring-offset-black ${
+                    dropdownOpen ? "text-white bg-white/[0.06]" : "hover:text-white/70 hover:bg-white/[0.04]"
+                  }`}
                 >
                   For Brands
                   <ChevronDown
-                    className={`w-4 h-4 transition-transform duration-150 ${
+                    className={`w-4 h-4 transition-transform duration-200 ${
                       dropdownOpen ? "rotate-180" : ""
                     }`}
                   />
                 </button>
 
-                {/* Full-width Glimmer mega dropdown (kept mounted so thumbnails preload cleanly) */}
+                {/* Full-width mega panel */}
                 <div
+                  id="for-brands-menu"
                   role="region"
                   aria-label="For Brands"
                   aria-hidden={!dropdownOpen}
-                  className={`fixed left-0 right-0 top-[88px] bg-black border-b border-white/10 py-14 z-40 transition-all duration-150 ${
+                  className={`fixed left-0 right-0 top-[88px] bg-black/95 backdrop-blur-md border-b border-white/10 py-12 z-40 transition-all duration-200 ${
                     dropdownOpen
                       ? "opacity-100 pointer-events-auto translate-y-0"
                       : "opacity-0 pointer-events-none -translate-y-2"
                   }`}
-                  onClick={() => setDropdownOpen(false)}
                 >
                   <div className="wc-container grid grid-cols-3 gap-8">
                     {BRAND_CARDS.map((card) => (
@@ -206,35 +206,17 @@ export function Navbar({ transparentOnTop = false }: { transparentOnTop?: boolea
                   Client Hub
                 </Link>
               </li>
-              <li>
-                <Link
-                  href="/messages"
-                  className="hover:text-white/70 transition-colors focus-visible:text-white focus-visible:ring-2 focus-visible:ring-[#a974ff] focus-visible:ring-offset-black"
-                >
-                  Messages
-                </Link>
-              </li>
 
               {/* Right Auth / Wallet actions */}
               <li className="ml-auto flex items-center gap-5">
                 {isLoggedIn ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={openTopUp}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#30f1c7] border border-[#30f1c7]/40 bg-[#30f1c7]/10 hover:bg-[#30f1c7]/20 px-3.5 py-2 rounded-full transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#30f1c7] focus-visible:ring-offset-black"
-                    >
-                      <Coins className="w-3.5 h-3.5" />
-                      {coins.toLocaleString()} CC
-                    </button>
-                    <button
-                      type="button"
-                      onClick={logout}
-                      className="text-[15px] font-medium text-white/80 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-black"
-                    >
-                      Log out
-                    </button>
-                  </>
+                  <button
+                    type="button"
+                    onClick={() => void logout()}
+                    className="text-[15px] font-medium text-white/80 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-black"
+                  >
+                    Log out
+                  </button>
                 ) : (
                   <>
                     <Link
@@ -277,15 +259,6 @@ export function Navbar({ transparentOnTop = false }: { transparentOnTop?: boolea
                   className="block py-5 text-2xl font-bold text-white"
                 >
                   Explore
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/freelancers/aarav-mehta"
-                  onClick={() => setMobileOpen(false)}
-                  className="block py-5 text-2xl font-bold text-white"
-                >
-                  Creators
                 </Link>
               </li>
               <li>
@@ -347,43 +320,21 @@ export function Navbar({ transparentOnTop = false }: { transparentOnTop?: boolea
                   Crew Hub
                 </Link>
               </li>
-              <li>
-                <Link
-                  href="/messages"
-                  onClick={() => setMobileOpen(false)}
-                  className="block py-5 text-2xl font-bold text-white"
-                >
-                  Messages
-                </Link>
-              </li>
             </ul>
           </nav>
 
           <div className="px-5 py-8 flex items-center justify-center gap-6">
             {isLoggedIn ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileOpen(false);
-                    openTopUp();
-                  }}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#30f1c7]"
-                >
-                  <Coins className="w-4 h-4" />
-                  {coins.toLocaleString()} CC
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileOpen(false);
-                    logout();
-                  }}
-                  className="wc-btn-outlined"
-                >
-                  Log out
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  void logout();
+                }}
+                className="wc-btn-outlined"
+              >
+                Log out
+              </button>
             ) : (
               <>
                 <Link

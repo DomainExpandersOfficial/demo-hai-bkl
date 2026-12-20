@@ -35,7 +35,7 @@ const FOOTER_COLUMNS = [
   {
     title: "Legal",
     links: [
-      { label: "Escrow Protection", href: "/explore" },
+      { label: "Booking Guide", href: "/explore" },
       { label: "WebP & WebM Spec", href: "/explore" },
       { label: "Privacy", href: "/auth" },
       { label: "Terms", href: "/auth" },

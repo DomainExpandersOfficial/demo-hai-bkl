@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { Star, Clock, Aperture, ArrowUpRight, CheckCircle2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import type { ServiceItem } from "@/types";
 import { toWebPUrl } from "@/lib/media";
+import { detectCountryFromBrowser, formatMoneyFromUsd } from "@/lib/format";
 
 /** Maps a service category to a short production tag + icon color */
 const CATEGORY_TAG: Record<string, { label: string; color: string }> = {
@@ -21,6 +23,9 @@ export function ServiceCard({ service }: { service: ServiceItem }) {
     color: "#a974ff",
   };
   const isTopRated = service.freelancerBadge.toLowerCase().includes("top");
+  const [countryCode, setCountryCode] = useState("US");
+  useEffect(() => { setCountryCode(detectCountryFromBrowser()); }, []);
+  const priceLabel = formatMoneyFromUsd(service.price, { countryCode, maximumFractionDigits: 0 });
 
   return (
     <Link
@@ -95,7 +100,7 @@ export function ServiceCard({ service }: { service: ServiceItem }) {
           </div>
           <div className="text-right">
             <span className="text-[10px] text-[#8c8c8c] block">From</span>
-            <span className="text-lg font-black text-white">${service.price}</span>
+            <span className="text-lg font-black text-white">{priceLabel}</span>
           </div>
         </div>
       </div>

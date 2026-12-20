@@ -1,149 +1,163 @@
 import Link from "next/link";
-import { DollarSign, Briefcase, Star, Clock, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Briefcase, CheckCircle2, Images, Inbox, UserRound } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
-import { FREELANCER_ORDERS } from "@/data/mock";
+import { CreatorWorkspaceNav } from "@/components/creator/CreatorWorkspaceNav";
+import { requireRole } from "@/lib/auth-server";
+import { getCreatorProfile, getCreatorShowcase, getCreatorStats } from "@/lib/creator-data";
+import { firstShowcaseMedia } from "@/lib/creator-data";
 
 export const dynamic = "force-dynamic";
 
-const MONTHLY_BARS = [
-  { month: "Jul", val: 45 },
-  { month: "Aug", val: 62 },
-  { month: "Sep", val: 58 },
-  { month: "Oct", val: 78 },
-  { month: "Nov", val: 85 },
-  { month: "Dec", val: 96 },
-];
+export default async function FreelancerDashboardPage() {
+  const user = await requireRole("creator");
+  const [profile, stats, showcase] = await Promise.all([
+    getCreatorProfile(user.id),
+    getCreatorStats(user.id),
+    getCreatorShowcase(user.id),
+  ]);
 
-export default function FreelancerDashboardPage() {
+  const displayName = profile?.full_name || user.fullName || "Creator";
+
+  const cards = [
+    {
+      label: "Profile",
+      value: stats.profileComplete ? "Complete" : "Needs setup",
+      sub: profile?.category || "Add your bio, skills and category",
+      icon: <UserRound className="w-5 h-5 text-[#a974ff]" />,
+    },
+    {
+      label: "Active services",
+      value: String(stats.activeServiceCount),
+      sub: `${stats.serviceCount} total packages`,
+      icon: <Briefcase className="w-5 h-5 text-[#30f1c7]" />,
+    },
+    {
+      label: "Published work",
+      value: String(stats.publishedShowcaseCount),
+      sub: `${stats.showcaseCount} showcase projects`,
+      icon: <Images className="w-5 h-5 text-[#30c2f2]" />,
+    },
+    {
+      label: "New leads",
+      value: String(stats.newLeadCount),
+      sub: "Awaiting your response",
+      icon: <Inbox className="w-5 h-5 text-[#ff5975]" />,
+    },
+  ];
+
   return (
     <div className="min-h-screen flex flex-col bg-black text-white">
       <Navbar />
+      <CreatorWorkspaceNav />
 
-      <main className="wc-container py-12 w-full flex-1 space-y-10">
+      <main className="wc-container py-10 sm:py-14 w-full flex-1 space-y-10">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-8 border-b border-[#262626]">
           <div className="space-y-1.5">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#a974ff]">
               Creator Studio
             </p>
             <h1 className="font-display uppercase text-5xl sm:text-6xl leading-[0.9] text-white">
-              Good afternoon, Aarav
+              Welcome, {displayName.split(" ")[0]}
             </h1>
             <p className="text-sm text-[#999999]">
-              Here&apos;s how your studio is performing this month.
+              Your workspace is backed by your authenticated account and database records.
             </p>
           </div>
-          <Link href="/freelancers/aarav-mehta" className="wc-btn-primary self-start">
-            View Public Profile
-            <ArrowUpRight className="w-4 h-4" />
-          </Link>
+          <div className="flex flex-wrap gap-3 self-start">
+            <Link href="/messages" className="wc-btn-outlined">Messages</Link>
+            <Link href="/explore?view=showcase" className="wc-btn-primary">
+              View showcase
+              <ArrowUpRight className="w-4 h-4" />
+            </Link>
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {[
-            {
-              label: "Total Earnings",
-              value: "$4,820",
-              sub: "+18% vs last month",
-              icon: <DollarSign className="w-5 h-5 text-[#30f1c7]" />,
-            },
-            {
-              label: "Active Orders",
-              value: "3",
-              sub: "2 due this week",
-              icon: <Briefcase className="w-5 h-5 text-[#a974ff]" />,
-            },
-            {
-              label: "Average Rating",
-              value: "4.9",
-              sub: "214 verified reviews",
-              icon: <Star className="w-5 h-5 text-amber-400" />,
-            },
-            {
-              label: "Response Time",
-              value: "30m",
-              sub: "Top 5% in category",
-              icon: <Clock className="w-5 h-5 text-[#30c2f2]" />,
-            },
-          ].map((kpi) => (
-            <div
-              key={kpi.label}
-              className="bg-[#0f0f0f] p-6 rounded-2xl border border-[#262626]"
-            >
-              <div className="flex items-center justify-between mb-4">
-                <span className="text-xs font-medium text-[#999999]">{kpi.label}</span>
-                {kpi.icon}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {cards.map((card) => (
+            <div key={card.label} className="bg-[#0f0f0f] p-5 sm:p-6 rounded-2xl border border-[#262626]">
+              <div className="flex items-center justify-between mb-4 gap-3">
+                <span className="text-xs font-medium text-[#999999]">{card.label}</span>
+                {card.icon}
               </div>
-              <p className="text-3xl font-black text-white">{kpi.value}</p>
-              <p className="text-xs text-[#8c8c8c] mt-1">{kpi.sub}</p>
+              <p className="text-3xl font-black text-white">{card.value}</p>
+              <p className="text-xs text-[#8c8c8c] mt-1 line-clamp-1">{card.sub}</p>
             </div>
           ))}
         </div>
 
-        <div className="lg:col-span-5 bg-[#0f0f0f] p-6 sm:p-8 rounded-2xl border border-[#262626] flex flex-col justify-between">
-            <div>
-              <h2 className="text-lg font-bold text-white">Monthly Earnings</h2>
-              <p className="text-xs text-[#808080] mt-0.5">Last 6 months</p>
-            </div>
-            <div className="h-[260px] flex-1 flex flex-col items-center gap-2.5 relative">
-              {MONTHLY_BARS.map((b) => (
-                <div
-                  key={b.month}
-                  className="flex-1 flex flex-col items-center gap-1.5 relative"
-                >
-                  <div className="h-full w-full rounded-t-md bg-[#a974ff] hover:bg-[#30f1c7] transition-colors absolute bottom-0 left-0 right-0">
-                    <div
-                      className="absolute top-0 left-0 right-0 bottom-0 bg-[#1a1a1a]"
-                      style={{ height: `${b.val}%` }}
-                    />
-                  </div>
-                  <span className="text-xs font-medium text-[#808080] flex w-full justify-center">{b.month}</span>
-                </div>
-              ))}
-              <div className="absolute top-0 left-0 right-0 text-xs font-medium text-[#808080]">
-                Last 6 months
-              </div>
-            </div>
+        <div className="grid lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-7 bg-[#0f0f0f] p-5 sm:p-8 rounded-2xl border border-[#262626]">
+            <h2 className="text-lg font-bold text-white">Workspace shortcuts</h2>
+            <p className="text-xs text-[#808080] mt-0.5">Continue where you left off.</p>
 
-          <div className="lg:col-span-7 bg-[#0f0f0f] p-6 sm:p-8 rounded-2xl border border-[#262626]">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-lg font-bold text-white">Active Orders</h2>
+            <div className="mt-6 grid sm:grid-cols-2 gap-3">
+              {[
+                { href: "/dashboard/freelancer/profile", label: "Edit profile", icon: UserRound },
+                { href: "/dashboard/freelancer/showcase", label: "Manage showcase", icon: Images },
+                { href: "/dashboard/freelancer/services", label: "Manage services", icon: Briefcase },
+                { href: "/dashboard/freelancer/leads", label: "Review leads", icon: Inbox },
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-[#262626] bg-[#080808] px-4 py-4 hover:border-white/30 transition"
+                  >
+                    <span className="flex items-center gap-2.5 text-sm font-semibold text-white">
+                      <Icon className="w-4 h-4 text-[#a974ff]" />
+                      {item.label}
+                    </span>
+                    <ArrowUpRight className="w-4 h-4 text-[#666666]" />
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 bg-[#0f0f0f] p-5 sm:p-8 rounded-2xl border border-[#262626]">
+            <div className="flex items-center justify-between gap-3 mb-5">
+              <h2 className="text-lg font-bold text-white">Recent showcase</h2>
               <Link
-                href="/messages"
+                href="/dashboard/freelancer/showcase"
                 className="text-xs font-semibold text-[#a974ff] hover:text-white transition"
               >
-                Open Messages →
+                Manage →
               </Link>
             </div>
-            <div className="divide-y divide-[#262626]">
-              {FREELANCER_ORDERS.map((order) => (
-                <div
-                  key={order.id}
-                  className="py-4 flex items-center justify-between gap-4"
-                >
-                  <div>
-                    <p className="text-sm font-semibold text-white">{order.title}</p>
-                    <p className="text-xs text-[#808080] mt-0.5">
-                      {order.counterparty} • Due {order.due}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <span
-                      className={`text-xs font-semibold px-3 py-1 rounded-full border ${
-                        order.status === "Completed"
-                          ? "bg-[#30f1c7]/10 text-[#30f1c7] border-[#30f1c7]/25"
-                          : "bg-[#1b1340] text-[#a974ff] border-[#a974ff]/30"
-                      }`}
-                    >
-                      {order.status}
-                    </span>
-                    <span className="text-sm font-bold text-white min-w-[52px] text-right">
-                      {order.amount}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
+
+            {showcase.length === 0 ? (
+              <div className="py-10 text-center border border-dashed border-[#333333] rounded-xl">
+                <p className="text-sm font-semibold text-white">Nothing published yet</p>
+                <p className="text-xs text-[#808080] mt-1.5">Add a portfolio project to get started.</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {showcase.slice(0, 4).map((post) => {
+                  const media = firstShowcaseMedia(post);
+                  return (
+                    <div key={post.id} className="flex items-center gap-3 border-b border-[#262626] pb-3 last:border-0 last:pb-0">
+                      <div className="w-14 h-14 rounded-lg overflow-hidden bg-[#080808] border border-[#262626] shrink-0 relative">
+                        {media?.media_type === "image" ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={media.public_url} alt="" className="w-full h-full object-cover" />
+                        ) : (
+                          <span className="w-full h-full flex items-center justify-center text-[10px] text-[#808080]">
+                            VIDEO
+                          </span>
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-semibold text-white truncate">{post.title}</p>
+                        <p className="text-xs text-[#808080]">{post.is_published ? "Published" : "Draft"}</p>
+                      </div>
+                      {post.is_published && <CheckCircle2 className="w-4 h-4 text-[#30f1c7] shrink-0" />}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       </main>
