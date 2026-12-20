@@ -92,7 +92,22 @@ export function readLeadStatus(value: unknown): BookingStatus | "" {
   return BOOKING_STATUSES.includes(text as BookingStatus) ? (text as BookingStatus) : "";
 }
 
+export async function readJsonObject(request: Request): Promise<Record<string, unknown> | null> {
+  try {
+    const parsed: unknown = await request.json();
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    return parsed as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
 export function readBudget(value: unknown, fallback: number | null = null) {
+  if (value === null || value === undefined) return fallback;
+  if (typeof value === "number") {
+    if (!Number.isFinite(value) || value < 0) return null;
+    return Math.round(value * 100) / 100;
+  }
   const raw = readText(value, 30);
   if (!raw) return fallback;
   const parsed = Number(raw);
@@ -123,6 +138,9 @@ export function readMessageBody(value: unknown) {
   return { text };
 }
 
-export function isUuid(value: string) {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+export function isUuid(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
+  );
 }

@@ -4,7 +4,8 @@ import Link from "next/link";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import type { ConversationRecord } from "@/types/messaging";
 
-function formatListTime(value: string) {
+function formatListTime(value?: string | null) {
+  if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
   return new Intl.DateTimeFormat("en-IN", {

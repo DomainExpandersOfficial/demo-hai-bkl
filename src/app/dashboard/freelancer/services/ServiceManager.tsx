@@ -269,7 +269,7 @@ export function ServiceManager({ initialServices }: { initialServices: CreatorSe
                   </span>
                 </div>
                 <p className="text-xs text-[#808080] mt-1.5">
-                  {service.category || "Uncategorised"} · ${Number(service.price).toFixed(2)} · {service.delivery_days}-day delivery
+                  {service.category || "Uncategorised"} · ${(Number.isFinite(Number(service.price)) ? Number(service.price) : 0).toFixed(2)} · {service.delivery_days || 1}-day delivery
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -293,7 +293,7 @@ export function ServiceManager({ initialServices }: { initialServices: CreatorSe
                       category: service.category,
                       price: String(service.price),
                       delivery_days: String(service.delivery_days),
-                      includes: (service.includes ?? []).join(", "),
+                      includes: Array.isArray(service.includes) ? service.includes.join(", ") : "",
                       is_active: service.is_active,
                     });
                     window.scrollTo({ top: 0, behavior: "smooth" });

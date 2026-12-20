@@ -48,7 +48,10 @@ export default async function FreelancerProfilePage({
     getPublishedCreatorShowcase(profile.id),
   ]);
   const serviceCards = await publicServicesToServiceItems(services);
-  const initials = initialsForName(profile.full_name);
+  const creatorName = profile.full_name || "WellCraft Creator";
+  const skills = Array.isArray(profile.skills) ? profile.skills : [];
+  const equipment = Array.isArray(profile.equipment) ? profile.equipment : [];
+  const initials = initialsForName(creatorName);
 
   return (
     <div className="min-h-screen flex flex-col bg-black text-white">
@@ -63,7 +66,7 @@ export default async function FreelancerProfilePage({
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={profile.avatar_url}
-                alt={profile.full_name}
+                alt={creatorName}
                 className="w-24 h-24 rounded-2xl object-cover shrink-0 ring-4 ring-black border border-[#333333]"
               />
             ) : (
@@ -74,7 +77,7 @@ export default async function FreelancerProfilePage({
             <div>
               <div className="flex items-center gap-2.5">
                 <h1 className="font-display uppercase text-4xl sm:text-5xl leading-none text-white">
-                  {profile.full_name}
+                  {creatorName}
                 </h1>
                 {profile.is_available && <CheckCircle2 className="w-5 h-5 text-[#30f1c7] shrink-0" />}
               </div>
@@ -125,13 +128,13 @@ export default async function FreelancerProfilePage({
                 </p>
               </div>
 
-              {(profile.skills?.length ?? 0) > 0 && (
+              {skills.length > 0 && (
                 <div className="pt-5 border-t border-[#262626]">
                   <h3 className="text-[11px] font-semibold uppercase tracking-widest text-[#808080] mb-3">
                     Skills
                   </h3>
                   <div className="flex flex-wrap gap-2">
-                    {profile.skills.map((skill) => (
+                    {skills.map((skill) => (
                       <span
                         key={skill}
                         className="text-xs font-medium px-3 py-1.5 rounded-full bg-[#1a1a1a] border border-[#262626] text-[#e5e5e5]"
@@ -143,14 +146,14 @@ export default async function FreelancerProfilePage({
                 </div>
               )}
 
-              {(profile.equipment?.length ?? 0) > 0 && (
+              {equipment.length > 0 && (
                 <div className="pt-5 border-t border-[#262626]">
                   <h3 className="text-[11px] font-semibold uppercase tracking-widest text-[#808080] mb-3 flex items-center gap-1.5">
                     <Camera className="w-3.5 h-3.5 text-[#a974ff]" />
                     Equipment &amp; Gear
                   </h3>
                   <ul className="space-y-2.5">
-                    {profile.equipment.map((item) => (
+                    {equipment.map((item) => (
                       <li key={item} className="text-xs font-medium text-[#b3b3b3] flex items-center gap-2.5">
                         <span className="w-1.5 h-1.5 rounded-full bg-[#a974ff] shrink-0" />
                         {item}
@@ -216,7 +219,7 @@ export default async function FreelancerProfilePage({
             </section>
 
             <section className="space-y-5">
-              <h2 className="text-xl font-bold text-white">Services by {profile.full_name}</h2>
+              <h2 className="text-xl font-bold text-white">Services by {creatorName}</h2>
               {serviceCards.length === 0 ? (
                 <div className="bg-[#0f0f0f] rounded-2xl border border-[#262626] p-10 text-center">
                   <p className="text-sm font-semibold text-white">No active services</p>

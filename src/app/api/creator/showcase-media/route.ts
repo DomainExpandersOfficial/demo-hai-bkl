@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import { requireApiRole } from "@/lib/api-auth";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { isUuid, readText } from "@/lib/creator-validation";
+import { requireApiRole, requireApiSupabase } from "@/lib/api-auth";
+import { isUuid, readJsonObject, readText } from "@/lib/creator-validation";
 
 export const dynamic = "force-dynamic";
 
@@ -13,12 +12,8 @@ export async function POST(request: Request) {
   const guard = await requireApiRole("creator");
   if (guard.error) return guard.error;
 
-  let body: Record<string, unknown>;
-  try {
-    body = await request.json();
-  } catch {
-    return badRequest("Invalid JSON body.");
-  }
+  const body = await readJsonObject(request);
+  if (!body) return badRequest("Invalid JSON body.");
 
   const showcaseId = readText(body.showcase_id, 50);
   const mediaType = readText(body.media_type, 20);
@@ -32,7 +27,9 @@ export async function POST(request: Request) {
     return badRequest("Showcase videos must be in WebM format.");
   }
 
-  const supabase = await createServerSupabaseClient();
+  const db = await requireApiSupabase();
+  if (db.error) return db.error;
+  const supabase = db.supabase;
   const { data: post } = await supabase
     .from("showcase_posts")
     .select("id")
@@ -42,7 +39,7 @@ export async function POST(request: Request) {
 
   if (!post) return NextResponse.json({ error: "Showcase post not found." }, { status: 404 });
 
-  const sortOrder = typeof body.sort_order === "number" ? body.sort_order : 0;
+  const sortOrder = typeof body.sort_order === "number" && Number.isFinite(body.sort_order) ? Math.trunc(body.sort_order) : 0;
   const { data, error } = await supabase
     .from("showcase_media")
     .insert({
@@ -66,7 +63,9 @@ export async function DELETE(request: Request) {
   const id = new URL(request.url).searchParams.get("id") ?? "";
   if (!isUuid(id)) return badRequest("Invalid media id.");
 
-  const supabase = await createServerSupabaseClient();
+  const db = await requireApiSupabase();
+  if (db.error) return db.error;
+  const supabase = db.supabase;
   const { data: media } = await supabase
     .from("showcase_media")
     .select("id, showcase_id, storage_path")
@@ -87,6 +86,8 @@ export async function DELETE(request: Request) {
   const { error } = await supabase.from("showcase_media").delete().eq("id", id);
   if (error) return badRequest(error.message);
 
-  await supabase.storage.from("showcase-media").remove([media.storage_path ?? ""]).catch(() => undefined);
+  if (media.storage_path) {
+    await supabase.storage.from("showcase-media").remove([media.storage_path]).catch(() => undefined);
+  }
   return NextResponse.json({ ok: true }, { status: 200 });
 }

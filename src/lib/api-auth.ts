@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUserProfile, type AuthUserProfile } from "@/lib/auth-server";
 import type { UserRole } from "@/lib/auth";
 import { isPreviewMode, PREVIEW_CLIENT_ID, PREVIEW_CREATOR_ID } from "@/lib/preview-data";
+import { createServerSupabaseClient, isServerSupabaseConfigured } from "@/lib/supabase/server";
 
 type ApiGuardResult =
   | { profile: AuthUserProfile; error?: never }
@@ -57,4 +58,17 @@ export async function requireApiRole(role: UserRole): Promise<ApiGuardResult> {
   if (result.error) return result;
   if (result.profile.role !== role) return { error: forbidden() };
   return result;
+}
+
+/** Ensures API write routes fail cleanly with 503 instead of throwing or writing in demo mode. */
+export async function requireApiSupabase() {
+  if (isPreviewMode() || !isServerSupabaseConfigured()) {
+    return {
+      error: NextResponse.json(
+        { error: "Demo mode is read-only. Configure Supabase to save changes." },
+        { status: 503 }
+      ),
+    };
+  }
+  return { supabase: await createServerSupabaseClient() };
 }

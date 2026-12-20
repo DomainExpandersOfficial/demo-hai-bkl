@@ -116,7 +116,7 @@ export default async function ServiceDetailPage({
                 <p className="text-sm text-[#808080]">No description added yet.</p>
               )}
 
-              {service.includes.length > 0 && (
+              {Array.isArray(service.includes) && service.includes.length > 0 && (
                 <>
                   <h3 className="text-xs font-semibold uppercase tracking-widest text-[#808080] pt-4 border-t border-[#262626]">
                     What&apos;s included
@@ -175,7 +175,7 @@ export default async function ServiceDetailPage({
               Verified feedback
             </p>
             <h2 className="text-xl font-bold text-white mt-1">
-              Client reviews · {service.rating.toFixed(1)} ({service.reviewCount})
+              Client reviews · {(Number.isFinite(Number(service.rating)) ? Number(service.rating) : 0).toFixed(1)} ({service.reviewCount ?? 0})
             </h2>
           </div>
           {reviews.length === 0 ? (
@@ -184,10 +184,14 @@ export default async function ServiceDetailPage({
             </p>
           ) : (
             <div className="grid sm:grid-cols-2 gap-4">
-              {reviews.slice(0, 6).map((review) => (
+              {reviews.slice(0, 6).map((review) => {
+                const stars = Math.min(5, Math.max(0, Math.round(Number(review.rating) || 0)));
+                const dateObj = review.created_at ? new Date(review.created_at) : null;
+                const dateText = dateObj && !Number.isNaN(dateObj.getTime()) ? dateObj.toLocaleDateString("en-IN") : "";
+                return (
                 <article key={review.id} className="bg-[#0f0f0f] border border-[#262626] rounded-2xl p-5 space-y-2">
                   <div className="flex items-center gap-1">
-                    {Array.from({ length: review.rating }).map((_, index) => (
+                    {Array.from({ length: stars }).map((_, index) => (
                       <Star key={index} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
                     ))}
                   </div>
@@ -195,10 +199,11 @@ export default async function ServiceDetailPage({
                     {review.comment || "No written comment."}
                   </p>
                   <p className="text-xs text-[#808080]">
-                    {review.client_name} · {new Date(review.created_at).toLocaleDateString("en-IN")}
+                    {review.client_name || "WellCraft Client"}{dateText ? ` · ${dateText}` : ""}
                   </p>
                 </article>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>

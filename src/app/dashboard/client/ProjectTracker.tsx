@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { CalendarDays, Check, MessageSquare, Star, X } from "lucide-react";
 import type { BookingLeadRecord } from "@/types/creator";
 import { CLIENT_TRANSITIONS } from "@/lib/creator-validation";
+import { initialsForName } from "@/lib/media";
 
 const STEPS = ["pending", "accepted", "in_progress", "completed"] as const;
 const STEP_LABEL: Record<string, string> = {
@@ -24,13 +25,15 @@ const STATUS_STYLE: Record<string, string> = {
   cancelled: "text-[#999999] border-[#333333] bg-[#1a1a1a]",
 };
 
-function formatDate(value: string | null) {
+function formatDate(value?: string | null) {
   if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
   return new Intl.DateTimeFormat("en-IN", {
     day: "2-digit",
     month: "short",
     year: "numeric",
-  }).format(new Date(value));
+  }).format(date);
 }
 
 async function parseResponse(response: Response) {
@@ -119,8 +122,10 @@ export function ProjectTracker({ bookings }: { bookings: BookingLeadRecord[] }) 
       {bookings.map((booking) => {
         const step = currentStep(booking.status);
         const terminal = booking.status === "rejected" || booking.status === "cancelled";
-        const canCancel = CLIENT_TRANSITIONS[booking.status].includes("cancelled");
+        const canCancel = Boolean(CLIENT_TRANSITIONS[booking.status]?.includes("cancelled"));
         const canReview = booking.status === "completed" && !booking.hasReview;
+        const budgetNum = Number(booking.budget);
+        const hasBudget = booking.budget !== null && booking.budget !== undefined && Number.isFinite(budgetNum);
 
         return (
           <article key={booking.id} className="bg-[#0f0f0f] rounded-2xl border border-[#262626] p-5 sm:p-7">
@@ -128,18 +133,13 @@ export function ProjectTracker({ bookings }: { bookings: BookingLeadRecord[] }) 
               <div className="min-w-0 space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <span className="w-8 h-8 rounded-full bg-[#1b1340] border border-[#a974ff]/30 text-[#a974ff] flex items-center justify-center text-[10px] font-black shrink-0">
-                    {(booking.creator?.full_name ?? "WC")
-                      .split(" ")
-                      .map((part) => part[0])
-                      .slice(0, 2)
-                      .join("")
-                      .toUpperCase()}
+                    {initialsForName(booking.creator?.full_name)}
                   </span>
-                  <h3 className="text-base font-bold text-white">{booking.subject}</h3>
+                  <h3 className="text-base font-bold text-white">{booking.subject || "Untitled project"}</h3>
                   <span
                     className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border ${STATUS_STYLE[booking.status] ?? STATUS_STYLE.pending}`}
                   >
-                    {booking.status.replace("_", " ")}
+                    {(booking.status ?? "pending").replace("_", " ")}
                   </span>
                 </div>
                 <p className="text-xs text-[#999999]">
@@ -149,7 +149,7 @@ export function ProjectTracker({ bookings }: { bookings: BookingLeadRecord[] }) 
                 <p className="text-xs text-[#808080] flex items-center gap-1.5">
                   <CalendarDays className="w-3.5 h-3.5" />
                   Requested {formatDate(booking.created_at)} · Deadline {formatDate(booking.deadline)}
-                  {booking.budget !== null && ` · Budget $${Number(booking.budget).toFixed(2)}`}
+                  {hasBudget && ` · Budget $${budgetNum.toFixed(2)}`}
                 </p>
               </div>
 

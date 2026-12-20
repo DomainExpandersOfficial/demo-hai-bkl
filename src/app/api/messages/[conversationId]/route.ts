@@ -5,7 +5,7 @@ import {
   getMessagesForConversation,
   sendMessage,
 } from "@/lib/messaging-data";
-import { isUuid, readMessageBody } from "@/lib/creator-validation";
+import { isUuid, readJsonObject, readMessageBody } from "@/lib/creator-validation";
 
 export const dynamic = "force-dynamic";
 
@@ -41,12 +41,8 @@ export async function POST(request: Request, { params }: Context) {
   const conversation = await getConversationForUser(conversationId, guard.profile.id);
   if (!conversation) return badRequest("Conversation not found.", 404);
 
-  let body: Record<string, unknown>;
-  try {
-    body = (await request.json()) as Record<string, unknown>;
-  } catch {
-    return badRequest("Invalid JSON body.");
-  }
+  const body = await readJsonObject(request);
+  if (!body) return badRequest("Invalid JSON body.");
 
   const message = readMessageBody(body.body);
   if (message.error) return badRequest(message.error);

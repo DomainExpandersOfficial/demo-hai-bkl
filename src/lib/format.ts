@@ -11,7 +11,9 @@ export function localeForCountry(countryCode?: string | null): string {
 export function convertFromUsd(amountUsd: number, currency: SupportedCurrency): number {
   // Temporary static FX for display only. Replace with live FX rates when payments go live.
   const USD_TO_INR = 83;
-  return currency === "INR" ? amountUsd * USD_TO_INR : amountUsd;
+  const safeAmount = Number(amountUsd);
+  const amount = Number.isFinite(safeAmount) ? safeAmount : 0;
+  return currency === "INR" ? amount * USD_TO_INR : amount;
 }
 
 export function formatMoneyFromUsd(
@@ -31,7 +33,12 @@ export function formatMoneyFromUsd(
 export function detectCountryFromBrowser(): string {
   if (typeof window === "undefined") return "US";
   const lang = (navigator.language || "").toLowerCase();
-  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+  let tz = "";
+  try {
+    tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+  } catch {
+    tz = "";
+  }
   if (lang.includes("-in") || lang === "hi" || tz === "Asia/Kolkata" || tz === "Asia/Calcutta") return "IN";
   return "US";
 }

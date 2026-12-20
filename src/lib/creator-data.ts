@@ -15,6 +15,10 @@ import type {
 const FALLBACK_IMAGE =
   "https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fm=webp&fit=crop&w=800&q=80";
 
+function usePublicDemoData() {
+  return isPreviewMode() || !isServerSupabaseConfigured();
+}
+
 async function clientOrNull() {
   if (!isServerSupabaseConfigured()) return null;
   return createServerSupabaseClient();
@@ -67,12 +71,14 @@ export async function getCreatorShowcase(userId: string): Promise<ShowcaseRecord
   const posts = (data ?? []) as unknown as ShowcaseRecord[];
   if (posts.length === 0) return posts;
 
-  const ids = posts.map((post) => post.id);
-  const { data: media } = await supabase
-    .from("showcase_media")
-    .select("*")
-    .in("showcase_id", ids)
-    .order("sort_order", { ascending: true });
+  const ids = [...new Set(posts.map((post) => post.id).filter(Boolean))];
+  const { data: media } = ids.length
+    ? await supabase
+        .from("showcase_media")
+        .select("*")
+        .in("showcase_id", ids)
+        .order("sort_order", { ascending: true })
+    : { data: [] as ShowcaseMediaRecord[] | null };
 
   const mediaByPost = new Map<string, ShowcaseMediaRecord[]>();
   for (const item of (media ?? []) as unknown as ShowcaseMediaRecord[]) {
@@ -119,12 +125,12 @@ export async function getCreatorLeads(userId: string): Promise<BookingLeadRecord
 
 export async function getPublicCreatorProfile(id: string): Promise<CreatorProfileRecord | null> {
   if (!isUuid(id)) return null;
-  if (isPreviewMode()) return previewCreators.find((c) => c.id === id) ?? null;
+  if (usePublicDemoData()) return previewCreators.find((c) => c.id === id) ?? null;
   return getCreatorProfile(id);
 }
 
 export async function getPublicCreators(): Promise<CreatorProfileRecord[]> {
-  if (isPreviewMode()) return previewCreators;
+  if (usePublicDemoData()) return previewCreators;
   const supabase = await clientOrNull();
   if (!supabase) return [];
 
@@ -139,7 +145,7 @@ export async function getPublicCreators(): Promise<CreatorProfileRecord[]> {
 }
 
 export async function getPublishedCreatorShowcase(creatorId: string): Promise<ShowcaseRecord[]> {
-  if (isPreviewMode()) return previewShowcasePosts.filter((p) => p.creator_id === creatorId && p.is_published);
+  if (usePublicDemoData()) return previewShowcasePosts.filter((p) => p.creator_id === creatorId && p.is_published);
   const posts = await getCreatorShowcase(creatorId);
   return posts.filter((post) => post.is_published);
 }
@@ -167,7 +173,7 @@ export async function getCreatorStats(userId: string) {
   ]);
 
   return {
-    profileComplete: Boolean(profile?.full_name && profile.category),
+    profileComplete: Boolean(profile?.full_name && profile?.category),
     serviceCount: services.length,
     activeServiceCount: services.filter((service) => service.is_active).length,
     showcaseCount: showcase.length,
@@ -177,7 +183,7 @@ export async function getCreatorStats(userId: string) {
 }
 
 export async function getPublicShowcase(): Promise<ShowcaseRecord[]> {
-  if (isPreviewMode()) return previewShowcasePosts;
+  if (usePublicDemoData()) return previewShowcasePosts;
   const supabase = await clientOrNull();
   if (!supabase) return [];
 
@@ -192,12 +198,16 @@ export async function getPublicShowcase(): Promise<ShowcaseRecord[]> {
   const posts = (data ?? []) as unknown as ShowcaseRecord[];
   if (posts.length === 0) return posts;
 
-  const creatorIds = [...new Set(posts.map((post) => post.creator_id))];
-  const ids = posts.map((post) => post.id);
+  const creatorIds = [...new Set(posts.map((post) => post.creator_id).filter(Boolean))];
+  const ids = [...new Set(posts.map((post) => post.id).filter(Boolean))];
 
   const [{ data: creators }, { data: media }] = await Promise.all([
-    supabase.from("creator_profiles").select("id, full_name, avatar_url, headline, category").in("id", creatorIds),
-    supabase.from("showcase_media").select("*").in("showcase_id", ids).order("sort_order", { ascending: true }),
+    creatorIds.length
+      ? supabase.from("creator_profiles").select("id, full_name, avatar_url, headline, category").in("id", creatorIds)
+      : Promise.resolve({ data: [] as { id: string; full_name: string; avatar_url: string; headline: string; category: string }[] | null }),
+    ids.length
+      ? supabase.from("showcase_media").select("*").in("showcase_id", ids).order("sort_order", { ascending: true })
+      : Promise.resolve({ data: [] as ShowcaseMediaRecord[] | null }),
   ]);
 
   const creatorMap = new Map(
@@ -229,7 +239,7 @@ export async function getPublicShowcase(): Promise<ShowcaseRecord[]> {
 }
 
 export async function getPublicServices(creatorId?: string): Promise<CreatorServiceRecord[]> {
-  if (isPreviewMode()) {
+  if (usePublicDemoData()) {
     return previewServices.filter((s) => s.is_active && (!creatorId || s.creator_id === creatorId));
   }
   const supabase = await clientOrNull();
@@ -245,7 +255,7 @@ export async function getPublicServices(creatorId?: string): Promise<CreatorServ
 
 export async function getPublicServiceById(id: string): Promise<CreatorServiceRecord | null> {
   if (!isUuid(id)) return null;
-  if (isPreviewMode()) return previewServices.find((s) => s.id === id && s.is_active) ?? null;
+  if (usePublicDemoData()) return previewServices.find((s) => s.id === id && s.is_active) ?? null;
   const supabase = await clientOrNull();
   if (!supabase) return null;
 
@@ -261,18 +271,24 @@ export async function getPublicServiceById(id: string): Promise<CreatorServiceRe
 }
 
 export async function publicServicesToServiceItems(services: CreatorServiceRecord[]): Promise<ServiceItem[]> {
-  if (services.length === 0) return [];
+  if (!Array.isArray(services) || services.length === 0) return [];
 
-  const supabase = await clientOrNull();
-  const creatorIds = [...new Set(services.map((service) => service.creator_id))];
+  const creatorIds = [...new Set(services.map((service) => service.creator_id).filter(Boolean))];
   let profiles: { id: string; full_name: string; avatar_url: string; category: string }[] = [];
 
-  if (supabase) {
-    const { data } = await supabase
-      .from("creator_profiles")
-      .select("id, full_name, avatar_url, category")
-      .in("id", creatorIds);
-    profiles = (data ?? []) as typeof profiles;
+  if (usePublicDemoData()) {
+    profiles = previewCreators
+      .filter((c) => creatorIds.includes(c.id))
+      .map((c) => ({ id: c.id, full_name: c.full_name, avatar_url: c.avatar_url, category: c.category }));
+  } else {
+    const supabase = await clientOrNull();
+    if (supabase && creatorIds.length > 0) {
+      const { data } = await supabase
+        .from("creator_profiles")
+        .select("id, full_name, avatar_url, category")
+        .in("id", creatorIds);
+      profiles = (data ?? []) as typeof profiles;
+    }
   }
 
   const profileMap = new Map(profiles.map((item) => [item.id, item]));
@@ -286,22 +302,24 @@ export async function publicServicesToServiceItems(services: CreatorServiceRecor
     const profile = profileMap.get(service.creator_id);
     const name = profile?.full_name || "WellCraft Creator";
     const rating = ratingByCreator.get(service.creator_id) ?? { rating: 0, reviewCount: 0 };
+    const priceNum = Number(service.price);
+    const daysNum = Number(service.delivery_days);
     return {
       id: service.id,
-      title: service.title,
-      category: service.category,
+      title: service.title || "Untitled service",
+      category: service.category || "Studio",
       freelancerId: service.creator_id,
       freelancerName: name,
       freelancerAvatar: initialsForName(name),
       freelancerBadge: profile?.category || "Creator",
-      rating: rating.rating,
-      reviewCount: rating.reviewCount,
-      price: Number(service.price),
-      deliveryDays: service.delivery_days,
+      rating: Number.isFinite(rating.rating) ? rating.rating : 0,
+      reviewCount: Number.isFinite(rating.reviewCount) ? rating.reviewCount : 0,
+      price: Number.isFinite(priceNum) ? priceNum : 0,
+      deliveryDays: Number.isFinite(daysNum) && daysNum > 0 ? Math.trunc(daysNum) : 1,
       image: service.image_url || FALLBACK_IMAGE,
       previewVideo: undefined,
-      description: service.description,
-      includes: service.includes ?? [],
+      description: service.description || "",
+      includes: Array.isArray(service.includes) ? service.includes : [],
     };
   });
 }
@@ -312,7 +330,8 @@ export async function publicServiceToServiceItem(service: CreatorServiceRecord):
 }
 
 export function firstShowcaseMedia(post: ShowcaseRecord) {
-  return post.media?.find((item) => item.media_type === "image") ?? post.media?.[0] ?? null;
+  const media = Array.isArray(post?.media) ? post.media : [];
+  return media.find((item) => item?.media_type === "image" && item.public_url) ?? media.find((item) => Boolean(item?.public_url)) ?? null;
 }
 
 

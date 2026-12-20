@@ -144,6 +144,9 @@ export function ShowcaseManager({ initialPosts }: { initialPosts: ShowcaseRecord
       data.append("showcase_id", post.id);
 
       const upload = await parseResponse(await fetch("/api/upload", { method: "POST", body: data }));
+      if (typeof upload?.path !== "string" || typeof upload?.public_url !== "string") {
+        throw new Error("Upload succeeded without file metadata.");
+      }
       await parseResponse(
         await fetch("/api/creator/showcase-media", {
           method: "POST",
@@ -307,7 +310,7 @@ export function ShowcaseManager({ initialPosts }: { initialPosts: ShowcaseRecord
                 </div>
                 <p className="text-xs text-[#808080] mt-1.5">
                   {post.category || "Uncategorised"}
-                  {post.tags?.length ? ` · ${post.tags.join(", ")}` : ""}
+                  {Array.isArray(post.tags) && post.tags.length > 0 ? ` · ${post.tags.join(", ")}` : ""}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -329,7 +332,7 @@ export function ShowcaseManager({ initialPosts }: { initialPosts: ShowcaseRecord
                       title: post.title,
                       description: post.description,
                       category: post.category,
-                      tags: (post.tags ?? []).join(", "),
+                      tags: Array.isArray(post.tags) ? post.tags.join(", ") : "",
                       is_published: post.is_published,
                     });
                     window.scrollTo({ top: 0, behavior: "smooth" });

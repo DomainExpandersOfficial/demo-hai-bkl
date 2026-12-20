@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { requireApiRole } from "@/lib/api-auth";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { requireApiRole, requireApiSupabase } from "@/lib/api-auth";
 import {
   ALLOWED_IMAGE_MIME,
   ALLOWED_VIDEO_MIME,
@@ -15,17 +14,23 @@ export async function POST(request: Request) {
   const guard = await requireApiRole("creator");
   if (guard.error) return guard.error;
 
-  const formData = await request.formData();
+  let formData: FormData;
+  try {
+    formData = await request.formData();
+  } catch {
+    return NextResponse.json({ error: "Invalid multipart form data." }, { status: 400 });
+  }
   const file = formData.get("file");
   const purpose = readText(formData.get("purpose"), 20);
   const showcaseId = readText(formData.get("showcase_id"), 50);
 
-  if (!(file instanceof File)) {
+  if (!(file instanceof File) || file.size === 0) {
     return NextResponse.json({ error: "No media file provided" }, { status: 400 });
   }
 
-  const isWebP = file.type === ALLOWED_IMAGE_MIME || file.name.toLowerCase().endsWith(".webp");
-  const isWebM = file.type === ALLOWED_VIDEO_MIME || file.name.toLowerCase().endsWith(".webm");
+  const fileName = (file.name || "").toLowerCase();
+  const isWebP = file.type === ALLOWED_IMAGE_MIME || fileName.endsWith(".webp");
+  const isWebM = file.type === ALLOWED_VIDEO_MIME || fileName.endsWith(".webm");
 
   if (!isWebP && !isWebM) {
     return NextResponse.json(
@@ -36,7 +41,9 @@ export async function POST(request: Request) {
 
   const extension = isWebP ? "webp" : "webm";
   const mediaType = isWebP ? "image" : "video";
-  const supabase = await createServerSupabaseClient();
+  const db = await requireApiSupabase();
+  if (db.error) return db.error;
+  const supabase = db.supabase;
 
   let bucket = AVATAR_BUCKET;
   let path = avatarPath(guard.profile.id, extension);
@@ -72,6 +79,9 @@ export async function POST(request: Request) {
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
   const { data: publicData } = supabase.storage.from(bucket).getPublicUrl(path);
+  if (!publicData?.publicUrl) {
+    return NextResponse.json({ error: "Could not resolve uploaded file URL." }, { status: 500 });
+  }
 
   return NextResponse.json(
     {

@@ -37,27 +37,33 @@ async function hydrateConversations(
 ): Promise<ConversationRecord[]> {
   if (rows.length === 0) return [];
 
-  const conversationIds = rows.map((row) => row.id);
-  const userIds = [...new Set(rows.flatMap((row) => [row.client_id, row.creator_id]))];
-  const creatorIds = [...new Set(rows.map((row) => row.creator_id))];
+  const conversationIds = [...new Set(rows.map((row) => row.id).filter(Boolean))];
+  const userIds = [...new Set(rows.flatMap((row) => [row.client_id, row.creator_id]).filter(Boolean))];
+  const creatorIds = [...new Set(rows.map((row) => row.creator_id).filter(Boolean))];
   const bookingIds = [...new Set(rows.map((row) => row.booking_id).filter(Boolean))] as string[];
 
   const [{ data: profiles }, { data: creatorProfiles }, { data: bookings }, { data: messages }] =
     await Promise.all([
-      supabase.from("profiles").select("id, full_name, avatar_url").in("id", userIds),
-      supabase
-        .from("creator_profiles")
-        .select("id, full_name, avatar_url, headline")
-        .in("id", creatorIds),
+      userIds.length
+        ? supabase.from("profiles").select("id, full_name, avatar_url").in("id", userIds)
+        : Promise.resolve({ data: [] as { id: string; full_name: string; avatar_url: string }[] | null }),
+      creatorIds.length
+        ? supabase
+            .from("creator_profiles")
+            .select("id, full_name, avatar_url, headline")
+            .in("id", creatorIds)
+        : Promise.resolve({ data: [] as { id: string; full_name: string; avatar_url: string; headline: string }[] | null }),
       bookingIds.length
         ? supabase.from("booking_leads").select("id, subject, status").in("id", bookingIds)
         : Promise.resolve({ data: [] as { id: string; subject: string; status: string }[] | null }),
-      supabase
-        .from("messages")
-        .select("conversation_id, body, created_at, sender_id, read_at")
-        .in("conversation_id", conversationIds)
-        .order("created_at", { ascending: false })
-        .limit(1000),
+      conversationIds.length
+        ? supabase
+            .from("messages")
+            .select("conversation_id, body, created_at, sender_id, read_at")
+            .in("conversation_id", conversationIds)
+            .order("created_at", { ascending: false })
+            .limit(1000)
+        : Promise.resolve({ data: [] as { conversation_id: string; body: string; created_at: string; sender_id: string; read_at: string | null }[] | null }),
     ]);
 
   const profileMap = new Map(
@@ -90,7 +96,7 @@ async function hydrateConversations(
     read_at: string | null;
   }[]) {
     if (!lastMessageByConversation.has(message.conversation_id)) {
-      lastMessageByConversation.set(message.conversation_id, message.body);
+      lastMessageByConversation.set(message.conversation_id, message.body ?? "");
     }
     if (message.sender_id !== viewerId && !message.read_at) {
       unreadByConversation.set(
@@ -128,14 +134,19 @@ async function hydrateConversations(
 
 /** All conversations where the authenticated user is one of the two participants. */
 export async function getConversationsForUser(userId: string): Promise<ConversationRecord[]> {
+  if (!userId) return [];
   if (isPreviewMode()) {
     return previewConversations
       .filter((c) => c.client_id === userId || c.creator_id === userId)
-      .map((c) => ({
-        ...c,
-        lastMessage: previewMessages.length ? previewMessages[previewMessages.length - 1].body : c.lastMessage,
-        unreadCount: c.client_id === userId ? 1 : 0,
-      }));
+      .map((c) => {
+        const convoMessages = previewMessages.filter((m) => m.conversation_id === c.id);
+        const lastBody = convoMessages.length ? convoMessages[convoMessages.length - 1]?.body : c.lastMessage;
+        return {
+          ...c,
+          lastMessage: lastBody ?? "",
+          unreadCount: convoMessages.filter((m) => m.sender_id !== userId && !m.read_at).length,
+        };
+      });
   }
   const supabase = await clientOrNull();
   if (!supabase) return [];
@@ -156,6 +167,7 @@ export async function getConversationForUser(
   conversationId: string,
   userId: string
 ): Promise<ConversationRecord | null> {
+  if (!conversationId || !userId) return null;
   if (isPreviewMode()) {
     return previewConversations.find((c) => c.id === conversationId && (c.client_id === userId || c.creator_id === userId)) ?? null;
   }
@@ -180,12 +192,14 @@ export async function getMessagesForConversation(
   userId: string,
   limit = 200
 ): Promise<MessageRecord[]> {
+  if (!conversationId || !userId) return [];
+  const safeLimit = Number.isFinite(limit) ? Math.min(Math.max(Math.trunc(limit), 1), 500) : 200;
   if (isPreviewMode()) {
     const convo = previewConversations.find((c) => c.id === conversationId && (c.client_id === userId || c.creator_id === userId));
     if (!convo) return [];
     return previewMessages
       .filter((m) => m.conversation_id === conversationId)
-      .slice(-limit)
+      .slice(-safeLimit)
       .map((m) => ({ ...m, mine: m.sender_id === userId }));
   }
   const conversation = await getConversationForUser(conversationId, userId);
@@ -199,7 +213,7 @@ export async function getMessagesForConversation(
     .select("*")
     .eq("conversation_id", conversationId)
     .order("created_at", { ascending: true })
-    .limit(Math.min(Math.max(limit, 1), 500));
+    .limit(safeLimit);
 
   if (error) return [];
   return ((data ?? []) as MessageRow[]).map((message) => ({
@@ -325,12 +339,14 @@ export async function sendMessage(
   senderId: string,
   body: string
 ): Promise<SendResult> {
+  const cleanBody = typeof body === "string" ? body.trim() : "";
+  if (!cleanBody) return { message: null, error: "Message is required.", status: 400 };
   if (isPreviewMode()) {
     const msg: MessageRecord = {
       id: (globalThis.crypto?.randomUUID?.() ?? `preview-${Date.now()}`),
       conversation_id: conversationId,
       sender_id: senderId,
-      body: body.trim(),
+      body: cleanBody,
       created_at: new Date().toISOString(),
       read_at: null,
       mine: true,
@@ -342,7 +358,7 @@ export async function sendMessage(
 
   const { data, error } = await supabase
     .from("messages")
-    .insert({ conversation_id: conversationId, sender_id: senderId, body })
+    .insert({ conversation_id: conversationId, sender_id: senderId, body: cleanBody })
     .select("*")
     .maybeSingle();
 

@@ -38,8 +38,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser(null);
         return;
       }
-      const data = (await response.json()) as { user?: AuthUser };
-      setUser(data.user ?? null);
+      const data = (await response.json().catch(() => null)) as { user?: AuthUser | null } | null;
+      setUser(data && typeof data === "object" ? (data.user ?? null) : null);
     } catch {
       setUser(null);
     } finally {
@@ -52,7 +52,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [refresh]);
 
   const logout = useCallback(async () => {
-    await fetch("/auth/sign-out", { method: "POST" });
+    try {
+      await fetch("/auth/sign-out", { method: "POST" });
+    } catch {
+      // Clear local session state and redirect even if the network request fails.
+    }
     setUser(null);
     window.location.assign("/");
   }, []);

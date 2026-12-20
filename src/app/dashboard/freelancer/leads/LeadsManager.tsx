@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Check, Clock, MessageSquare, Play, X } from "lucide-react";
 import type { BookingLeadRecord, BookingStatus } from "@/types/creator";
 import { CREATOR_TRANSITIONS } from "@/lib/creator-validation";
+import { initialsForName } from "@/lib/media";
 
 async function parseResponse(response: Response) {
   const data = await response.json().catch(() => ({}));
@@ -13,13 +14,15 @@ async function parseResponse(response: Response) {
   return data;
 }
 
-function formatDate(value: string | null) {
+function formatDate(value?: string | null) {
   if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
   return new Intl.DateTimeFormat("en-IN", {
     day: "2-digit",
     month: "short",
     year: "numeric",
-  }).format(new Date(value));
+  }).format(date);
 }
 
 const ICONS: Partial<Record<BookingStatus, typeof Check>> = {
@@ -78,34 +81,32 @@ export function LeadsManager({ initialLeads }: { initialLeads: BookingLeadRecord
 
       {leads.map((lead) => {
         const options = CREATOR_TRANSITIONS[lead.status] ?? [];
+        const budgetNum = Number(lead.budget);
+        const hasBudget = lead.budget !== null && lead.budget !== undefined && Number.isFinite(budgetNum);
+        const clientName = lead.client?.full_name || lead.client_name || "WellCraft Client";
         return (
           <article key={lead.id} className="bg-[#0f0f0f] rounded-2xl border border-[#262626] p-5 sm:p-6">
             <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-5">
               <div className="min-w-0 space-y-2">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <span className="w-8 h-8 rounded-full bg-[#1b1340] border border-[#a974ff]/30 text-[#a974ff] flex items-center justify-center text-[10px] font-black shrink-0">
-                    {(lead.client?.full_name ?? "WC")
-                      .split(" ")
-                      .map((part) => part[0])
-                      .slice(0, 2)
-                      .join("")
-                      .toUpperCase()}
+                    {initialsForName(clientName)}
                   </span>
                   <p className="text-sm font-semibold text-white">
-                    {lead.client?.full_name ?? lead.client_name ?? "WellCraft Client"}
+                    {clientName}
                   </p>
                   <span className="text-[11px] text-[#666666]">{formatDate(lead.created_at)}</span>
                   <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border border-[#a974ff]/30 text-[#a974ff] bg-[#a974ff]/10">
-                    {lead.status.replace("_", " ")}
+                    {(lead.status ?? "pending").replace("_", " ")}
                   </span>
                 </div>
-                <h3 className="text-base font-bold text-white">{lead.subject}</h3>
+                <h3 className="text-base font-bold text-white">{lead.subject || "Untitled project"}</h3>
                 <p className="text-sm text-[#b3b3b3] leading-relaxed whitespace-pre-wrap">
                   {lead.message}
                 </p>
                 <p className="text-xs text-[#808080] flex flex-wrap gap-x-3 gap-y-1">
                   {lead.service?.title && <span>Service: {lead.service.title}</span>}
-                  {lead.budget !== null && <span>Budget: ${Number(lead.budget).toFixed(2)}</span>}
+                  {hasBudget && <span>Budget: ${budgetNum.toFixed(2)}</span>}
                   <span>Deadline: {formatDate(lead.deadline)}</span>
                 </p>
               </div>

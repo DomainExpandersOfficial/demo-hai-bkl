@@ -30,10 +30,11 @@ export async function getCurrentUserProfile(): Promise<AuthUserProfile | null> {
   const supabase = await createServerSupabaseClient();
   const {
     data: { user },
+    error,
   } = await supabase.auth.getUser();
 
   // getUser() validates the token with Supabase. Expired/invalid sessions land here.
-  if (!user) return null;
+  if (error || !user) return null;
 
   const { data: profile } = await supabase
     .from("profiles")

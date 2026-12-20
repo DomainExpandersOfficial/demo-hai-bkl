@@ -10,6 +10,7 @@ import { ServiceCard } from "@/components/ServiceCard";
 import { CREATOR_CATEGORIES, type Freelancer, type ServiceItem } from "@/types";
 import type { ShowcaseRecord } from "@/types/creator";
 import { detectCountryFromBrowser, formatMoneyFromUsd } from "@/lib/format";
+import { initialsForName } from "@/lib/media";
 
 function ExplorePageContent() {
   const searchParams = useSearchParams();
@@ -35,16 +36,16 @@ function ExplorePageContent() {
 
   useEffect(() => {
     fetch("/api/services")
-      .then((res) => res.json())
-      .then((data) => setServices(data.services ?? []))
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => setServices(Array.isArray(data?.services) ? data.services : []))
       .catch(() => setServices([]))
       .finally(() => setLoading(false));
   }, []);
 
   useEffect(() => {
     fetch("/api/showcase")
-      .then((res) => res.json())
-      .then((data) => setShowcasePosts(data.posts ?? []))
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => setShowcasePosts(Array.isArray(data?.posts) ? data.posts : []))
       .catch(() => setShowcasePosts([]))
       .finally(() => setLoadingShowcase(false));
   }, []);
@@ -54,28 +55,29 @@ function ExplorePageContent() {
     if (query.trim()) params.set("q", query.trim());
     if (selectedCategory !== "All") params.set("category", selectedCategory);
     fetch(`/api/freelancers?${params.toString()}`)
-      .then((res) => res.json())
-      .then((data) => setCreators(data.freelancers ?? []))
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => setCreators(Array.isArray(data?.freelancers) ? data.freelancers : []))
       .catch(() => setCreators([]));
   }, [query, selectedCategory]);
 
   const filtered = services.filter((s) => {
     const matchCat = selectedCategory === "All" || s.category === selectedCategory;
-    const matchPrice = s.price <= maxPrice;
-    const matchDelivery = s.deliveryDays <= maxDeliveryDays;
+    const matchPrice = Number(s.price ?? 0) <= maxPrice;
+    const matchDelivery = Number(s.deliveryDays ?? 0) <= maxDeliveryDays;
     const q = query.trim().toLowerCase();
     const matchQuery =
       !q ||
-      s.title.toLowerCase().includes(q) ||
-      s.category.toLowerCase().includes(q) ||
-      s.freelancerName.toLowerCase().includes(q);
+      (s.title ?? "").toLowerCase().includes(q) ||
+      (s.category ?? "").toLowerCase().includes(q) ||
+      (s.freelancerName ?? "").toLowerCase().includes(q);
     return matchCat && matchPrice && matchQuery && matchDelivery;
   });
 
   const filteredShowcase = showcasePosts.filter((post) => {
     const matchCat = selectedCategory === "All" || post.category === selectedCategory;
     const q = query.trim().toLowerCase();
-    const hay = [post.title, post.description, post.category, post.creator?.full_name, ...(post.tags ?? [])]
+    const tags = Array.isArray(post.tags) ? post.tags : [];
+    const hay = [post.title, post.description, post.category, post.creator?.full_name, ...tags]
       .filter(Boolean)
       .join(" ")
       .toLowerCase();
@@ -341,7 +343,8 @@ function ExplorePageContent() {
               ) : (
                 <div className={`grid grid-cols-1 sm:grid-cols-2 ${showFilters ? "xl:grid-cols-2" : "xl:grid-cols-3"} gap-5`}>
                   {filteredShowcase.map((post) => {
-                    const media = post.media?.find((m) => m.media_type === "video") ?? post.media?.[0];
+                    const mediaList = Array.isArray(post.media) ? post.media : [];
+                    const media = mediaList.find((m) => m?.media_type === "video" && m.public_url) ?? mediaList.find((m) => Boolean(m?.public_url));
                     return (
                       <article key={post.id} className="group bg-[#0f0f0f] rounded-2xl border border-[#262626] overflow-hidden flex flex-col hover:border-white/30 transition">
                         <div
@@ -387,7 +390,7 @@ function ExplorePageContent() {
                         <div className="p-5 flex-1 flex flex-col gap-3">
                           <div className="flex items-center gap-2">
                             <span className="w-7 h-7 rounded-full bg-[#1b1340] border border-[#a974ff]/30 text-[#a974ff] flex items-center justify-center text-[10px] font-black shrink-0">
-                              {(post.creator?.full_name ?? "WC").split(" ").map((part) => part[0]).slice(0, 2).join("").toUpperCase()}
+                              {initialsForName(post.creator?.full_name)}
                             </span>
                             <div className="min-w-0">
                               <p className="text-xs font-semibold text-white truncate">{post.creator?.full_name ?? "WellCraft Creator"}</p>
@@ -396,7 +399,7 @@ function ExplorePageContent() {
                           </div>
                           <h2 className="text-base font-bold text-white leading-snug">{post.title}</h2>
                           {post.description && <p className="text-xs text-[#999999] leading-relaxed line-clamp-3">{post.description}</p>}
-                          {post.tags && post.tags.length > 0 && (
+                          {Array.isArray(post.tags) && post.tags.length > 0 && (
                             <div className="flex flex-wrap gap-1.5 mt-auto pt-2">
                               {post.tags.slice(0, 4).map((tag) => (
                                 <span key={tag} className="text-[10px] font-semibold px-2 py-1 rounded-full bg-[#1a1a1a] border border-[#333333] text-[#b3b3b3]">{tag}</span>
@@ -462,11 +465,13 @@ function ExplorePageContent() {
                       <span className="inline-flex items-center gap-1 text-[#f5c518]">
                         <Star className="w-3 h-3 fill-[#f5c518]" />
                         <span className="text-white font-semibold">
-                          {creator.reviewCount > 0 ? creator.rating.toFixed(1) : "New"}
+                          {(creator.reviewCount ?? 0) > 0
+                            ? (Number.isFinite(Number(creator.rating)) ? Number(creator.rating) : 0).toFixed(1)
+                            : "New"}
                         </span>
                       </span>
                     </div>
-                    {creator.skills.length > 0 && (
+                    {Array.isArray(creator.skills) && creator.skills.length > 0 && (
                       <div className="flex flex-wrap gap-1.5">
                         {creator.skills.slice(0, 3).map((skill) => (
                           <span key={skill} className="text-[10px] px-2 py-1 rounded-md bg-[#161616] border border-[#2a2a2a] text-[#bdbdbd]">

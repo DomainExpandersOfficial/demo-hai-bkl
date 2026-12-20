@@ -58,7 +58,7 @@ export default async function FreelancerDashboardPage() {
               Creator Studio
             </p>
             <h1 className="font-display uppercase text-5xl sm:text-6xl leading-[0.9] text-white">
-              Welcome, {displayName.split(" ")[0]}
+              Welcome, {(displayName || "Creator").trim().split(/\s+/)[0] || "Creator"}
             </h1>
             <p className="text-sm text-[#999999]">
               Your workspace is backed by your authenticated account and database records.

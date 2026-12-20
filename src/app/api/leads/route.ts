@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireApiAuth, requireApiRole } from "@/lib/api-auth";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { requireApiAuth, requireApiRole, requireApiSupabase } from "@/lib/api-auth";
 import { getClientBookings, getClientBookingById } from "@/lib/client-data";
 import { getCreatorLeads, getCreatorProfile } from "@/lib/creator-data";
 import {
@@ -9,6 +8,7 @@ import {
   isUuid,
   readBudget,
   readDeadline,
+  readJsonObject,
   readLeadStatus,
   readRequiredText,
   readText,
@@ -19,14 +19,6 @@ export const dynamic = "force-dynamic";
 
 function badRequest(message: string, status = 400) {
   return NextResponse.json({ error: message }, { status });
-}
-
-async function parseBody(request: Request) {
-  try {
-    return (await request.json()) as Record<string, unknown>;
-  } catch {
-    return null;
-  }
 }
 
 /** Creator sees inbound leads; client sees their own bookings. Never both. */
@@ -48,7 +40,7 @@ export async function POST(request: Request) {
   const guard = await requireApiRole("client");
   if (guard.error) return guard.error;
 
-  const body = await parseBody(request);
+  const body = await readJsonObject(request);
   if (!body) return badRequest("Invalid JSON body.");
 
   const creatorId = readText(body.creator_id, 50);
@@ -65,15 +57,19 @@ export async function POST(request: Request) {
   if (subject.error) return badRequest(subject.error);
   if (description.error) return badRequest(description.error);
 
+  const hasBudgetInput =
+    body.budget !== null && body.budget !== undefined && (typeof body.budget !== "string" || Boolean(body.budget.trim()));
   const budget = readBudget(body.budget);
-  if (budget === null && readText(body.budget, 30)) return badRequest("Enter a valid budget.");
+  if (budget === null && hasBudgetInput) return badRequest("Enter a valid budget.");
 
   const deadline = readDeadline(body.deadline);
   if (deadline === null && readText(body.deadline, 20)) {
     return badRequest("Enter a valid deadline in yyyy-mm-dd format.");
   }
 
-  const supabase = await createServerSupabaseClient();
+  const db = await requireApiSupabase();
+  if (db.error) return db.error;
+  const supabase = db.supabase;
   const creator = await getCreatorProfile(creatorId);
   if (!creator) return badRequest("Creator not found.", 404);
 
@@ -120,7 +116,7 @@ export async function PATCH(request: Request) {
   const guard = await requireApiAuth();
   if (guard.error) return guard.error;
 
-  const body = await parseBody(request);
+  const body = await readJsonObject(request);
   if (!body) return badRequest("Invalid JSON body.");
 
   const id = readText(body.id, 50);
@@ -128,18 +124,21 @@ export async function PATCH(request: Request) {
   if (!isUuid(id)) return badRequest("Invalid booking id.");
   if (!status) return badRequest("Invalid booking status.");
 
+  const db = await requireApiSupabase();
+  if (db.error) return db.error;
+  const supabase = db.supabase;
+
   const booking = guard.profile.role === "client"
     ? await getClientBookingById(id, guard.profile.id)
     : null;
 
   if (guard.profile.role === "client") {
     if (!booking) return badRequest("Booking not found.", 404);
-    if (!CLIENT_TRANSITIONS[booking.status].includes(status)) {
+    if (!CLIENT_TRANSITIONS[booking.status]?.includes(status)) {
       return badRequest("Clients may only cancel an active booking.", 403);
     }
   } else if (guard.profile.role === "creator") {
-    const supabaseCheck = await createServerSupabaseClient();
-    const { data: own } = await supabaseCheck
+    const { data: own } = await supabase
       .from("booking_leads")
       .select("id, status")
       .eq("id", id)
@@ -153,7 +152,6 @@ export async function PATCH(request: Request) {
     return badRequest("Your account role cannot manage bookings.", 403);
   }
 
-  const supabase = await createServerSupabaseClient();
   const { data, error } = await supabase
     .from("booking_leads")
     .update({ status })

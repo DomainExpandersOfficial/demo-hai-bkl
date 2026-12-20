@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireApiRole } from "@/lib/api-auth";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { requireApiRole, requireApiSupabase } from "@/lib/api-auth";
 import {
   getPublicServices,
   publicServicesToServiceItems,
@@ -9,6 +8,7 @@ import {
   isUuid,
   readBoolean,
   readCategory,
+  readJsonObject,
   readPositiveInt,
   readPrice,
   readRequiredText,
@@ -28,12 +28,8 @@ export async function POST(request: Request) {
   const guard = await requireApiRole("creator");
   if (guard.error) return guard.error;
 
-  let body: Record<string, unknown>;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
-  }
+  const body = await readJsonObject(request);
+  if (!body) return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
 
   const titleResult = readRequiredText(body.title, 160, "Title");
   if (titleResult.error) return NextResponse.json({ error: titleResult.error }, { status: 400 });
@@ -45,8 +41,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Enter a valid delivery time." }, { status: 400 });
   }
 
-  const supabase = await createServerSupabaseClient();
-  const { data, error } = await supabase
+  const db = await requireApiSupabase();
+  if (db.error) return db.error;
+  const { data, error } = await db.supabase
     .from("creator_services")
     .insert({
       creator_id: guard.profile.id,
@@ -73,8 +70,9 @@ export async function DELETE(request: Request) {
   const id = new URL(request.url).searchParams.get("id") ?? "";
   if (!isUuid(id)) return NextResponse.json({ error: "Invalid service id." }, { status: 400 });
 
-  const supabase = await createServerSupabaseClient();
-  const { error } = await supabase
+  const db = await requireApiSupabase();
+  if (db.error) return db.error;
+  const { error } = await db.supabase
     .from("creator_services")
     .delete()
     .eq("id", id)

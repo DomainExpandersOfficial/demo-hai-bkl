@@ -22,10 +22,13 @@ export function ServiceCard({ service }: { service: ServiceItem }) {
     label: "STUDIO",
     color: "#a974ff",
   };
-  const isTopRated = service.freelancerBadge.toLowerCase().includes("top");
+  const isTopRated = (service.freelancerBadge ?? "").toLowerCase().includes("top");
   const [countryCode, setCountryCode] = useState("US");
   useEffect(() => { setCountryCode(detectCountryFromBrowser()); }, []);
   const priceLabel = formatMoneyFromUsd(service.price, { countryCode, maximumFractionDigits: 0 });
+  const ratingNum = Number(service.rating);
+  const ratingLabel = Number.isFinite(ratingNum) ? ratingNum.toFixed(1) : "0.0";
+  const imageSrc = toWebPUrl(service.image);
 
   return (
     <Link
@@ -34,12 +37,14 @@ export function ServiceCard({ service }: { service: ServiceItem }) {
     >
       {/* Production image with camera-aperture watermark */}
       <div className="relative h-56 overflow-hidden bg-[#080808]">
-        <img
-          src={toWebPUrl(service.image)}
-          alt={service.title}
-          loading="lazy"
-          className="wc-card-img absolute inset-0 w-full h-full object-cover"
-        />
+        {imageSrc ? (
+          <img
+            src={imageSrc}
+            alt={service.title || "Service preview"}
+            loading="lazy"
+            className="wc-card-img absolute inset-0 w-full h-full object-cover"
+          />
+        ) : null}
         <div className="absolute inset-0 bg-gradient-to-t from-[#0f0f0f] via-transparent to-black/40 pointer-events-none" />
 
         {/* Aperture watermark — camera/production identity */}
@@ -93,8 +98,8 @@ export function ServiceCard({ service }: { service: ServiceItem }) {
           <div className="flex flex-col gap-1">
             <span className="inline-flex items-center gap-1 text-xs font-bold text-white">
               <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-              {service.rating.toFixed(1)}
-              <span className="font-normal text-[#808080]">({service.reviewCount})</span>
+              {ratingLabel}
+              <span className="font-normal text-[#808080]">({service.reviewCount ?? 0})</span>
             </span>
             <span className="text-[10px] text-[#8c8c8c]">{service.category}</span>
           </div>

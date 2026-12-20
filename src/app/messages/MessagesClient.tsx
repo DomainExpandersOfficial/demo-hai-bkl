@@ -52,7 +52,7 @@ export function MessagesClient() {
     try {
       const response = await fetch("/api/messages", { cache: "no-store" });
       const data = await parseResponse(response);
-      const list = (data.conversations ?? []) as ConversationRecord[];
+      const list = Array.isArray(data?.conversations) ? (data.conversations as ConversationRecord[]) : [];
       setConversations(list);
       setListError("");
       setListStatus("ready");
@@ -74,7 +74,7 @@ export function MessagesClient() {
     try {
       const response = await fetch(`/api/messages/${id}`, { cache: "no-store" });
       const data = await parseResponse(response);
-      setMessages((data.messages ?? []) as MessageRecord[]);
+      setMessages(Array.isArray(data?.messages) ? (data.messages as MessageRecord[]) : []);
       setConversations((current) =>
         current.map((item) => (item.id === id ? { ...item, unreadCount: 0 } : item))
       );
@@ -94,7 +94,7 @@ export function MessagesClient() {
       try {
         const meResponse = await fetch("/api/auth/me", { cache: "no-store" });
         const meData = await meResponse.json().catch(() => ({}));
-        if (!cancelled) setCurrentUserId(meData.user?.id ?? "");
+        if (!cancelled) setCurrentUserId(typeof meData?.user?.id === "string" ? meData.user.id : "");
 
         const list = await refreshList();
         if (!cancelled && !activeIdRef.current && list[0]) {
@@ -216,7 +216,8 @@ export function MessagesClient() {
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "conversations" },
         (payload) => {
-          const row = payload.new as { client_id: string; creator_id: string };
+          const row = payload?.new as { client_id?: string; creator_id?: string } | null | undefined;
+          if (!row) return;
           if (row.client_id === currentUserId || row.creator_id === currentUserId) {
             void refreshList();
           }

@@ -7,7 +7,8 @@ export const ALLOWED_IMAGE_MIME = "image/webp" as const;
 export const ALLOWED_VIDEO_MIME = "video/webm" as const;
 
 /** Produces stable two-letter initials for a creator display name. */
-export function initialsForName(name: string): string {
+export function initialsForName(name?: string | null): string {
+  if (typeof name !== "string") return "WC";
   return name
     .trim()
     .split(/\s+/)
@@ -18,8 +19,8 @@ export function initialsForName(name: string): string {
 }
 
 /** Ensures external CDN image URLs (e.g. Unsplash) always request WebP format. */
-export function toWebPUrl(url: string): string {
-  if (!url) return url;
+export function toWebPUrl(url?: string | null): string {
+  if (typeof url !== "string" || !url) return "";
   if (url.includes("images.unsplash.com") && !url.includes("fm=webp")) {
     const sep = url.includes("?") ? "&" : "?";
     return `${url}${sep}fm=webp`;

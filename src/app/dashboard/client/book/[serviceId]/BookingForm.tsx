@@ -114,7 +114,7 @@ export function BookingForm({
             type="number"
             min="0"
             step="0.01"
-            defaultValue={countryCode === "IN" ? Math.round(service.price * 83) : service.price}
+            defaultValue={countryCode === "IN" ? Math.round((Number.isFinite(service.price) ? service.price : 0) * 83) : (Number.isFinite(service.price) ? service.price : 0)}
             className={FIELD}
           />
           <p className="text-[11px] text-[#808080]">Service base: {budgetLabel} (auto-converted by location).</p>

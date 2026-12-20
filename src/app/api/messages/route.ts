@@ -2,20 +2,12 @@ import { NextResponse } from "next/server";
 import { requireApiAuth } from "@/lib/api-auth";
 import type { UserRole } from "@/lib/auth";
 import { ensureConversation, getConversationsForUser, sendMessage } from "@/lib/messaging-data";
-import { isUuid, readMessageBody, readText } from "@/lib/creator-validation";
+import { isUuid, readJsonObject, readMessageBody, readText } from "@/lib/creator-validation";
 
 export const dynamic = "force-dynamic";
 
 function badRequest(message: string, status = 400) {
   return NextResponse.json({ error: message }, { status });
-}
-
-async function parseBody(request: Request) {
-  try {
-    return (await request.json()) as Record<string, unknown>;
-  } catch {
-    return null;
-  }
 }
 
 /** Only conversations where the authenticated user is a participant. */
@@ -34,7 +26,7 @@ export async function POST(request: Request) {
   const guard = await requireApiAuth();
   if (guard.error) return guard.error;
 
-  const body = await parseBody(request);
+  const body = await readJsonObject(request);
   if (!body) return badRequest("Invalid JSON body.");
 
   // Body is optional: entry links may open an empty thread without sending a greeting.

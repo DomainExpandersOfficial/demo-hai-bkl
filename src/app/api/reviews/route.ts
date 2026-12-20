@@ -1,8 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { requireApiRole } from "@/lib/api-auth";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { requireApiRole, requireApiSupabase } from "@/lib/api-auth";
 import { getCreatorReviews, getRecentReviews } from "@/lib/client-data";
-import { isUuid, readRating, readText } from "@/lib/creator-validation";
+import { isUuid, readJsonObject, readRating, readText } from "@/lib/creator-validation";
 
 export const dynamic = "force-dynamic";
 
@@ -27,19 +26,17 @@ export async function POST(request: Request) {
   const guard = await requireApiRole("client");
   if (guard.error) return guard.error;
 
-  let body: Record<string, unknown>;
-  try {
-    body = await request.json();
-  } catch {
-    return badRequest("Invalid JSON body.");
-  }
+  const body = await readJsonObject(request);
+  if (!body) return badRequest("Invalid JSON body.");
 
   const bookingId = readText(body.booking_id, 50);
   const rating = readRating(body.rating);
   if (!isUuid(bookingId)) return badRequest("Invalid booking id.");
   if (rating === null) return badRequest("Choose a rating between 1 and 5.");
 
-  const supabase = await createServerSupabaseClient();
+  const db = await requireApiSupabase();
+  if (db.error) return db.error;
+  const supabase = db.supabase;
 
   // Ownership and completion are checked here and again by RLS on insert.
   const { data: booking } = await supabase

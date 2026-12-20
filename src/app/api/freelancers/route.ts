@@ -15,13 +15,15 @@ export async function GET(request: NextRequest) {
 
   const filtered = profiles.filter((profile) => {
     const matchCategory = !category || profile.category === category;
+    const skills = Array.isArray(profile.skills) ? profile.skills : [];
     const haystack = [
       profile.full_name,
       profile.headline,
       profile.bio,
       profile.location,
-      ...(profile.skills ?? []),
+      ...skills,
     ]
+      .filter(Boolean)
       .join(" ")
       .toLowerCase();
     return matchCategory && (!query || haystack.includes(query));
@@ -30,10 +32,11 @@ export async function GET(request: NextRequest) {
   const freelancers: Freelancer[] = await Promise.all(
     filtered.map(async (profile) => {
       const rating = await getCreatorRating(profile.id);
+      const name = profile.full_name || "WellCraft Creator";
       return {
         id: profile.id,
-        name: profile.full_name,
-        initials: initialsForName(profile.full_name),
+        name,
+        initials: initialsForName(name),
         role: profile.headline || profile.category || "WellCraft Creator",
         location: profile.location || "Location not set",
         rating: rating.rating,
@@ -42,8 +45,8 @@ export async function GET(request: NextRequest) {
         responseTime: "—",
         hourlyRate: 0,
         bio: profile.bio || "This creator is setting up their studio profile.",
-        skills: profile.skills ?? [],
-        equipment: profile.equipment ?? [],
+        skills: Array.isArray(profile.skills) ? profile.skills : [],
+        equipment: Array.isArray(profile.equipment) ? profile.equipment : [],
         demos: [],
         avatarUrl: profile.avatar_url || "",
       };

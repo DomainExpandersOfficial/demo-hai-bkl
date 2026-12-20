@@ -62,7 +62,7 @@ export default async function ClientDashboardPage({
               Client Workspace
             </p>
             <h1 className="font-display uppercase text-5xl sm:text-6xl leading-[0.9] text-white">
-              Welcome, {user.fullName.split(" ")[0]}
+              Welcome, {(user.fullName || "there").trim().split(/\s+/)[0] || "there"}
             </h1>
             <p className="text-sm text-[#999999]">
               Track real bookings with verified creators. Your account and database records are the

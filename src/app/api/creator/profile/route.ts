@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
-import { requireApiRole } from "@/lib/api-auth";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { requireApiRole, requireApiSupabase } from "@/lib/api-auth";
 import { getCreatorProfile } from "@/lib/creator-data";
-import { readBoolean, readCategory, readStringList, readText } from "@/lib/creator-validation";
+import { readBoolean, readCategory, readJsonObject, readStringList, readText } from "@/lib/creator-validation";
 
 export const dynamic = "force-dynamic";
 
@@ -18,12 +17,8 @@ export async function PUT(request: Request) {
   const guard = await requireApiRole("creator");
   if (guard.error) return guard.error;
 
-  let body: Record<string, unknown>;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
-  }
+  const body = await readJsonObject(request);
+  if (!body) return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
 
   const fullName = readText(body.full_name, 80);
   if (!fullName) return NextResponse.json({ error: "Full name is required." }, { status: 400 });
@@ -41,8 +36,9 @@ export async function PUT(request: Request) {
     is_available: readBoolean(body.is_available, true),
   };
 
-  const supabase = await createServerSupabaseClient();
-  const { data, error } = await supabase
+  const db = await requireApiSupabase();
+  if (db.error) return db.error;
+  const { data, error } = await db.supabase
     .from("creator_profiles")
     .upsert(payload, { onConflict: "id" })
     .select("*")

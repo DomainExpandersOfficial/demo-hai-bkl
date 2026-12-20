@@ -7,8 +7,8 @@ import { CREATOR_CATEGORIES } from "@/types";
 import type { CreatorProfileRecord } from "@/types/creator";
 import { convertImageFileToWebP } from "@/lib/media";
 
-function listToText(items: string[] | undefined) {
-  return (items ?? []).join(", ");
+function listToText(items: string[] | null | undefined) {
+  return Array.isArray(items) ? items.join(", ") : "";
 }
 
 function textToList(value: string) {
@@ -35,8 +35,11 @@ export function ProfileForm({ profile }: { profile: CreatorProfileRecord | null 
       data.append("purpose", "avatar");
 
       const response = await fetch("/api/upload", { method: "POST", body: data });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error ?? "Upload failed.");
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result?.error ?? "Upload failed.");
+      if (typeof result?.public_url !== "string" || !result.public_url) {
+        throw new Error("Upload succeeded without a file URL.");
+      }
 
       setAvatarUrl(result.public_url);
       setMessage("Profile image uploaded. Save the profile to apply it.");
@@ -71,8 +74,8 @@ export function ProfileForm({ profile }: { profile: CreatorProfileRecord | null 
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error ?? "Could not save profile.");
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result?.error ?? "Could not save profile.");
 
       setMessage("Profile saved.");
       router.refresh();

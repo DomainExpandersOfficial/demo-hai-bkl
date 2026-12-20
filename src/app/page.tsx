@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight, MapPin, Star } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { initialsForName } from "@/lib/media";
 import type { Freelancer } from "@/types";
 import type { BookingReviewRecord } from "@/types/creator";
 
@@ -82,8 +83,9 @@ function DisciplineRow({
   );
 }
 
-function highResAvatar(url: string): string {
-  if (!url || !url.includes("images.unsplash.com")) return url;
+function highResAvatar(url?: string | null): string {
+  if (typeof url !== "string" || !url) return "";
+  if (!url.includes("images.unsplash.com")) return url;
   return url
     .replace(/([?&])w=\d+/, "$1w=1000")
     .replace(/([?&])q=\d+/, "$1q=85");
@@ -98,15 +100,15 @@ export default function HomePage() {
 
   useEffect(() => {
     fetch("/api/freelancers")
-      .then((res) => res.json())
-      .then((data) => setFreelancers(data.freelancers ?? []))
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => setFreelancers(Array.isArray(data?.freelancers) ? data.freelancers : []))
       .catch(() => setFreelancers([]));
   }, []);
 
   useEffect(() => {
     fetch("/api/reviews")
-      .then((res) => res.json())
-      .then((data) => setReviews(data.reviews ?? []))
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => setReviews(Array.isArray(data?.reviews) ? data.reviews : []))
       .catch(() => setReviews([]));
   }, []);
 
@@ -134,7 +136,8 @@ export default function HomePage() {
     };
   }, []);
 
-  const featuredCreator = freelancers[activeCreatorIdx];
+  const safeActiveIdx = activeCreatorIdx < freelancers.length ? activeCreatorIdx : 0;
+  const featuredCreator = freelancers[safeActiveIdx] ?? null;
   const marqueeHalf =
     reviews.length === 0
       ? []
@@ -213,7 +216,7 @@ export default function HomePage() {
         </section>
 
         {/* 2. DISCOVER TOP CREATORS */}
-        <section className="py-16 sm:py-20 lg:py-24">
+        <section className="pt-16 sm:pt-20 lg:pt-24 pb-0">
           <div className="wc-container grid lg:grid-cols-12 gap-8 lg:gap-10 items-end">
             <div className="lg:col-span-5 space-y-5">
               <p className="wc-eyebrow">Top creators</p>
@@ -262,7 +265,7 @@ export default function HomePage() {
                     loading="eager"
                     decoding="async"
                     className={`absolute inset-0 w-full h-full object-cover scale-125 blur-[88px] saturate-[1.85] brightness-[0.65] transition-opacity duration-700 ${
-                      idx === activeCreatorIdx ? "opacity-60" : "opacity-0"
+                      idx === safeActiveIdx ? "opacity-60" : "opacity-0"
                     }`}
                   />
                 ) : null
@@ -286,7 +289,7 @@ export default function HomePage() {
                       fetchPriority={idx === 0 ? "high" : "auto"}
                       decoding="async"
                       className={`absolute bottom-0 right-1/2 translate-x-1/2 sm:translate-x-0 sm:right-[3vw] lg:right-[7vw] h-[88%] sm:h-[96%] w-[110%] sm:w-[62vw] lg:w-[46vw] max-w-[780px] object-cover object-top transition-all duration-700 [mask-image:radial-gradient(ellipse_66%_84%_at_52%_46%,black_28%,rgba(0,0,0,0.62)_54%,transparent_86%)] sm:[mask-image:radial-gradient(ellipse_56%_76%_at_50%_48%,black_22%,rgba(0,0,0,0.55)_50%,transparent_80%)] ${
-                        idx === activeCreatorIdx
+                        idx === safeActiveIdx
                           ? "opacity-95 scale-100"
                           : "opacity-0 scale-[1.03]"
                       }`}
@@ -305,32 +308,40 @@ export default function HomePage() {
             <div className="wc-container relative z-20 min-h-[540px] sm:min-h-[640px] lg:min-h-[700px] py-8 sm:py-12 flex flex-col justify-between">
               <div className="flex items-center gap-3">
                 <span className="inline-flex items-center rounded-full border border-white/15 bg-black/35 backdrop-blur-md px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/85">
-                  Top Performer #{String(activeCreatorIdx + 1).padStart(2, "0")}
+                  Top Performer #{String(safeActiveIdx + 1).padStart(2, "0")}
                 </span>
                 {featuredCreator && (
                   <span className="text-xs text-white/60 hidden sm:inline">
-                    {featuredCreator.reviewCount > 0 ? `${featuredCreator.rating.toFixed(1)} rating` : "New on WellCraft"}
+                    {(featuredCreator.reviewCount ?? 0) > 0
+                      ? `${(Number.isFinite(Number(featuredCreator.rating)) ? Number(featuredCreator.rating) : 0).toFixed(1)} rating`
+                      : "New on WellCraft"}
                   </span>
                 )}
               </div>
 
               <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
-                {featuredCreator && (
-                  <div className="max-w-xl">
-                    <p className="text-[11px] uppercase tracking-[0.18em] text-white/55 mb-2.5">Featured creator</p>
-                    <h3 className="font-display uppercase text-[clamp(2.75rem,6.5vw,5.75rem)] leading-[1.02] text-white">
-                      {featuredCreator.name.split(" ")[0]}
-                      <span className="block text-white/70">{featuredCreator.name.split(" ").slice(1).join(" ") || "Creator"}</span>
-                    </h3>
-                    <p className="mt-4 text-sm sm:text-base text-[#d4d4d4] max-w-md leading-relaxed">
-                      {featuredCreator.skills?.[0] || "Top creator"} based in {featuredCreator.location}. Trusted for quality delivery and clean communication.
-                    </p>
-                    <div className="mt-6 flex flex-wrap gap-2.5">
-                      <Link href={`/freelancers/${featuredCreator.id}`} className="wc-btn-primary !px-5 !py-3 text-sm">View profile</Link>
-                      <Link href={`/messages?start_creator=${featuredCreator.id}`} className="wc-btn-outlined !px-5 !py-3 text-sm">Message</Link>
+                {featuredCreator && (() => {
+                  const nameParts = (featuredCreator.name || "WellCraft Creator").trim().split(/\s+/).filter(Boolean);
+                  const firstName = nameParts[0] || "WellCraft";
+                  const restName = nameParts.slice(1).join(" ") || "Creator";
+                  const topSkill = Array.isArray(featuredCreator.skills) ? featuredCreator.skills[0] : "";
+                  return (
+                    <div className="max-w-xl">
+                      <p className="text-[11px] uppercase tracking-[0.18em] text-white/55 mb-2.5">Featured creator</p>
+                      <h3 className="font-display uppercase text-[clamp(2.75rem,6.5vw,5.75rem)] leading-[1.02] text-white">
+                        {firstName}
+                        <span className="block text-white/70">{restName}</span>
+                      </h3>
+                      <p className="mt-4 text-sm sm:text-base text-[#d4d4d4] max-w-md leading-relaxed">
+                        {topSkill || "Top creator"} based in {featuredCreator.location || "India"}. Trusted for quality delivery and clean communication.
+                      </p>
+                      <div className="mt-6 flex flex-wrap gap-2.5">
+                        <Link href={`/freelancers/${featuredCreator.id}`} className="wc-btn-primary !px-5 !py-3 text-sm">View profile</Link>
+                        <Link href={`/messages?start_creator=${featuredCreator.id}`} className="wc-btn-outlined !px-5 !py-3 text-sm">Message</Link>
+                      </div>
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
 
                 {freelancers.length > 1 && (
                   <div className="flex flex-wrap items-center gap-5 border-t lg:border-t-0 border-white/10 pt-4 lg:pt-0">
@@ -342,16 +353,16 @@ export default function HomePage() {
                         onMouseEnter={() => setActiveCreatorIdx(idx)}
                         onFocus={() => setActiveCreatorIdx(idx)}
                         className={`group text-left pb-1.5 border-b transition-colors cursor-pointer ${
-                          idx === activeCreatorIdx
+                          idx === safeActiveIdx
                             ? "border-[#a974ff] text-white"
                             : "border-transparent text-white/45 hover:text-white/80 hover:border-white/30"
                         }`}
                       >
-                        <span className={`block text-[10px] font-semibold tabular-nums tracking-[0.14em] ${idx === activeCreatorIdx ? "text-[#a974ff]" : "text-white/35"}`}>
+                        <span className={`block text-[10px] font-semibold tabular-nums tracking-[0.14em] ${idx === safeActiveIdx ? "text-[#a974ff]" : "text-white/35"}`}>
                           {String(idx + 1).padStart(2, "0")}
                         </span>
                         <span className="text-xs font-medium whitespace-nowrap">
-                          {creator.name.split(" ")[0]}
+                          {(creator.name || "Creator").trim().split(/\s+/)[0] || "Creator"}
                         </span>
                       </button>
                     ))}
@@ -485,14 +496,10 @@ export default function HomePage() {
                   className="flex shrink-0 items-start"
                 >
                   {marqueeHalf.map((review, idx) => {
-                    const clientName = review.client_name ?? "WellCraft Client";
-                    const initials = clientName
-                      .split(" ")
-                      .map((part) => part[0])
-                      .filter(Boolean)
-                      .slice(0, 2)
-                      .join("")
-                      .toUpperCase();
+                    const clientName = review.client_name || "WellCraft Client";
+                    const initials = initialsForName(clientName);
+                    const starCount = Math.min(5, Math.max(0, Math.round(Number(review.rating) || 0)));
+                    const reviewDate = typeof review.created_at === "string" ? review.created_at.slice(0, 10) : "";
 
                     return (
                       <li
@@ -501,11 +508,11 @@ export default function HomePage() {
                       >
                         <article className="flex flex-col items-center text-center">
                           <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#1a1a1a] border border-[#333333] flex items-center justify-center text-lg font-black text-white">
-                            {initials || "WC"}
+                            {initials}
                           </div>
                           <blockquote className="mt-6">
                             <div className="flex items-center justify-center gap-1">
-                              {Array.from({ length: review.rating }).map((_, index) => (
+                              {Array.from({ length: starCount }).map((_, index) => (
                                 <Star
                                   key={index}
                                   className="w-4 h-4 fill-amber-400 text-amber-400"
@@ -516,7 +523,7 @@ export default function HomePage() {
                               &ldquo;{review.comment || "Completed project reviewed."}&rdquo;
                             </p>
                             <footer className="mt-5 text-sm text-[#999999]">
-                              — {clientName} · {review.created_at.slice(0, 10)}
+                              — {clientName}{reviewDate ? ` · ${reviewDate}` : ""}
                             </footer>
                           </blockquote>
                         </article>

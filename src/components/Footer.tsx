@@ -11,7 +11,7 @@ const FOOTER_COLUMNS = [
       { label: "For Creators", href: "/dashboard/freelancer" },
       { label: "Production Solutions", href: "/explore" },
       { label: "Crew Management", href: "/dashboard/client" },
-      { label: "WellCraft Select", href: "/freelancers/aarav-mehta" },
+      { label: "WellCraft Select", href: "/explore?view=showcase" },
     ],
   },
   {

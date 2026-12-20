@@ -28,10 +28,14 @@ export function BookNowButton({
 
     try {
       const response = await fetch("/api/auth/me", { cache: "no-store" });
-      const data = (await response.json()) as {
+      if (!response.ok) {
+        router.push(`/auth?next=${encodeURIComponent(bookingPath)}`);
+        return;
+      }
+      const data = (await response.json().catch(() => null)) as {
         user?: { role?: "client" | "creator" | null } | null;
-      };
-      const role = data.user?.role ?? null;
+      } | null;
+      const role = data?.user?.role ?? null;
 
       if (!role) {
         // Guests come back to this exact booking form after a successful login.

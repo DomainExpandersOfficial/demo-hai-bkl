@@ -59,9 +59,9 @@ export default async function BookServicePage({
             <BookingForm
               service={{
                 id: service.id,
-                title: service.title,
-                price: Number(service.price),
-                deliveryDays: service.delivery_days,
+                title: service.title || "Untitled service",
+                price: Number.isFinite(Number(service.price)) ? Number(service.price) : 0,
+                deliveryDays: service.delivery_days || 1,
               }}
               creator={{ id: creator.id, name: creator.full_name }}
               clientName={user.fullName}
@@ -87,7 +87,9 @@ export default async function BookServicePage({
               <p className="text-xs text-[#999999]">{creator.full_name}</p>
               <div className="flex items-center justify-between border-t border-[#262626] pt-4 text-sm">
                 <span className="text-[#999999]">Listed price</span>
-                <span className="font-bold text-white">${Number(service.price).toFixed(2)}</span>
+                <span className="font-bold text-white">
+                  ${(Number.isFinite(Number(service.price)) ? Number(service.price) : 0).toFixed(2)}
+                </span>
               </div>
               <p className="text-[11px] text-[#666666] leading-relaxed">
                 Your budget is a booking preference, not a payment. No card is charged and no

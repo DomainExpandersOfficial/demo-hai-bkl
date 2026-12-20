@@ -18,16 +18,18 @@ export const dynamic = "force-dynamic";
 /** Read-only projection of real bookings. No payment data is implied. */
 function toOrder(booking: BookingLeadRecord, forClient: boolean): BookingOrder {
   const counterparty = forClient
-    ? booking.creator?.full_name ?? "WellCraft Creator"
-    : booking.client?.full_name ?? booking.client_name ?? "WellCraft Client";
+    ? booking.creator?.full_name || "WellCraft Creator"
+    : booking.client?.full_name || booking.client_name || "WellCraft Client";
+  const budgetNum = Number(booking.budget);
+  const hasBudget = booking.budget !== null && booking.budget !== undefined && Number.isFinite(budgetNum);
 
   return {
     id: booking.id,
-    title: booking.subject,
+    title: booking.subject || "Untitled project",
     counterparty,
     status: booking.status,
-    due: booking.deadline ?? "—",
-    amount: booking.budget !== null ? `$${Number(booking.budget).toFixed(2)}` : "—",
+    due: booking.deadline || "—",
+    amount: hasBudget ? `$${budgetNum.toFixed(2)}` : "—",
   };
 }
 

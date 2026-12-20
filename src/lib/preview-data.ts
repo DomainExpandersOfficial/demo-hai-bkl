@@ -26,7 +26,7 @@ export const previewCreators: CreatorProfileRecord[] = [
     bio: "I edit high-retention Instagram Reels, YouTube Shorts, and creator vlogs with snappy pacing, captions, and sound design.",
     location: "Mumbai, IN",
     avatar_url:
-      "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fm=webp&fit=crop&w=200&q=80",
+      "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fm=webp&fit=crop&w=1000&q=85",
     skills: ["Premiere Pro", "After Effects", "Reels & Shorts", "Sound Design", "Captions"],
     equipment: ["MacBook Pro M3 Max", "Premiere Pro", "After Effects", "DaVinci Resolve Studio"],
     category: "Reel Editing",
@@ -42,7 +42,7 @@ export const previewCreators: CreatorProfileRecord[] = [
     bio: "High-end skin retouching, Lightroom presets, product cleanup, and editorial color grading for brands and creators.",
     location: "Delhi, IN",
     avatar_url:
-      "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fm=webp&fit=crop&w=200&q=80",
+      "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fm=webp&fit=crop&w=1000&q=85",
     skills: ["Lightroom", "Photoshop", "Skin Retouching", "Color Grading", "Product Photos"],
     equipment: ["Wacom Intuos Pro", "BenQ 4K Display", "Adobe Lightroom & Photoshop"],
     category: "Photo Editing",

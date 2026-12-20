@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { requireApiRole } from "@/lib/api-auth";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { requireApiRole, requireApiSupabase } from "@/lib/api-auth";
 import { getCreatorShowcase } from "@/lib/creator-data";
 import { SHOWCASE_BUCKET } from "@/lib/storage";
 import {
   isUuid,
   readBoolean,
   readCategory,
+  readJsonObject,
   readRequiredText,
   readStringList,
   readText,
@@ -29,19 +29,16 @@ export async function POST(request: Request) {
   const guard = await requireApiRole("creator");
   if (guard.error) return guard.error;
 
-  let body: Record<string, unknown>;
-  try {
-    body = await request.json();
-  } catch {
-    return badRequest("Invalid JSON body.");
-  }
+  const body = await readJsonObject(request);
+  if (!body) return badRequest("Invalid JSON body.");
 
   const titleResult = readRequiredText(body.title, 160, "Title");
   if (titleResult.error) return badRequest(titleResult.error);
 
-  const supabase = await createServerSupabaseClient();
+  const db = await requireApiSupabase();
+  if (db.error) return db.error;
   const publish = readBoolean(body.is_published, false);
-  const { data, error } = await supabase
+  const { data, error } = await db.supabase
     .from("showcase_posts")
     .insert({
       creator_id: guard.profile.id,
@@ -63,12 +60,8 @@ export async function PATCH(request: Request) {
   const guard = await requireApiRole("creator");
   if (guard.error) return guard.error;
 
-  let body: Record<string, unknown>;
-  try {
-    body = await request.json();
-  } catch {
-    return badRequest("Invalid JSON body.");
-  }
+  const body = await readJsonObject(request);
+  if (!body) return badRequest("Invalid JSON body.");
 
   const id = readText(body.id, 50);
   if (!isUuid(id)) return badRequest("Invalid showcase id.");
@@ -90,8 +83,9 @@ export async function PATCH(request: Request) {
 
   if (Object.keys(patch).length === 0) return badRequest("No valid fields to update.");
 
-  const supabase = await createServerSupabaseClient();
-  const { data, error } = await supabase
+  const db = await requireApiSupabase();
+  if (db.error) return db.error;
+  const { data, error } = await db.supabase
     .from("showcase_posts")
     .update(patch)
     .eq("id", id)
@@ -112,7 +106,9 @@ export async function DELETE(request: Request) {
   const id = new URL(request.url).searchParams.get("id") ?? "";
   if (!isUuid(id)) return badRequest("Invalid showcase id.");
 
-  const supabase = await createServerSupabaseClient();
+  const db = await requireApiSupabase();
+  if (db.error) return db.error;
+  const supabase = db.supabase;
 
   // Verify ownership first, then remove storage objects while the post (and its
   // RLS storage policy) still exists. Deleting the post first would orphan the files.
