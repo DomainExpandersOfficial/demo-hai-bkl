@@ -17,6 +17,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import {
+  checkVerificationStatusAction,
   requestPasswordResetAction as submitForgotPassword,
   resendVerificationAction as submitResendVerification,
   signInAction as submitSignIn,
@@ -96,7 +97,8 @@ export function AuthForm({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [dismissedErrorKey, setDismissedErrorKey] = useState("");
+  const [autoVerified, setAutoVerified] = useState(false);
+  const [backToLoginClicked, setBackToLoginClicked] = useState(false);
 
   const [signUpState, signUpAction, signUpPending] = useActionState(submitSignUp, INITIAL_STATE);
   const [signInState, signInAction, signInPending] = useActionState(submitSignIn, INITIAL_STATE);
@@ -128,8 +130,7 @@ export function AuthForm({
           ? forgotState
           : resetState;
 
-  const stateKey = `${mode}:${activeState.ok}:${activeState.message}`;
-  const showStateMessage = Boolean(activeState.message) && dismissedErrorKey !== stateKey;
+  const showStateMessage = Boolean(activeState.message);
 
   useEffect(() => {
     if (activeState.ok && activeState.next) {
@@ -142,7 +143,8 @@ export function AuthForm({
     setMode(nextMode);
     setPassword("");
     setConfirmPassword("");
-    setDismissedErrorKey("");
+    setAutoVerified(false);
+    setBackToLoginClicked(true);
   }
 
   const passwordsMismatch =
@@ -150,7 +152,94 @@ export function AuthForm({
     confirmPassword.length > 0 &&
     password !== confirmPassword;
 
-  const showVerificationScreen = mode === "signup" && signUpState.ok && signUpState.verification;
+  const showVerificationScreen =
+    (mode === "signup" && signUpState.ok && signUpState.verification && !backToLoginClicked) ||
+    (mode === "login" && Boolean(signInState.needsVerification) && !backToLoginClicked);
+
+  useEffect(() => {
+    if (!showVerificationScreen || autoVerified) return;
+
+    let cancelled = false;
+    let inFlight = false;
+    let passwordCheckStopped = false;
+    // Pace cross-device password sign-in checks to stay under Supabase Auth rate limits.
+    let lastPasswordCheckAt = Date.now();
+    const PASSWORD_CHECK_INTERVAL_MS = 12_000;
+
+    const checkOnce = async () => {
+      if (cancelled || inFlight) return;
+      inFlight = true;
+      try {
+        // Fast path: check shared browser cookie via /api/auth/me (zero password sent).
+        const meRes = await fetch("/api/auth/me", { cache: "no-store" });
+        const meData = (await meRes.json().catch(() => null)) as {
+          user?: { email?: string; role?: "client" | "creator" | null; emailVerified?: boolean } | null;
+        } | null;
+
+        const meUser = meData?.user;
+        const emailMatches =
+          !email || !meUser?.email || meUser.email.toLowerCase() === email.trim().toLowerCase();
+
+        if (meUser?.emailVerified && emailMatches) {
+          const result = await checkVerificationStatusAction(email, "", initialNext);
+          if (!cancelled && result.verified && result.next) {
+            setAutoVerified(true);
+            window.location.assign(result.next);
+            return;
+          }
+        }
+
+        // Cross-device path: user verified on phone/other browser; auto sign-in with in-memory credentials.
+        const now = Date.now();
+        if (
+          !passwordCheckStopped &&
+          email &&
+          password &&
+          now - lastPasswordCheckAt >= PASSWORD_CHECK_INTERVAL_MS
+        ) {
+          lastPasswordCheckAt = now;
+          const result = await checkVerificationStatusAction(email, password, initialNext);
+          if (result.rateLimited) {
+            passwordCheckStopped = true;
+          } else if (!cancelled && result.verified && result.next) {
+            setAutoVerified(true);
+            window.location.assign(result.next);
+          }
+        }
+      } catch {
+        // Keep waiting silently; transient network blips shouldn't break the screen.
+      } finally {
+        inFlight = false;
+      }
+    };
+
+    // Instant re-check when user switches back to this tab or regains focus.
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === "visible") void checkOnce();
+    };
+    window.addEventListener("focus", onFocusOrVisible);
+    document.addEventListener("visibilitychange", onFocusOrVisible);
+
+    // Cross-tab instant broadcast (same browser).
+    let channel: BroadcastChannel | null = null;
+    if (typeof BroadcastChannel !== "undefined") {
+      channel = new BroadcastChannel("wellcraft-auth");
+      channel.onmessage = () => void checkOnce();
+    }
+
+    // Background polling fallback (works even if verified on another device).
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void checkOnce();
+    }, 3000);
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener("focus", onFocusOrVisible);
+      document.removeEventListener("visibilitychange", onFocusOrVisible);
+      channel?.close();
+      window.clearInterval(timer);
+    };
+  }, [showVerificationScreen, autoVerified, email, password, initialNext]);
 
   const title =
     mode === "signup"
@@ -263,18 +352,34 @@ export function AuthForm({
           {showVerificationScreen ? (
             <div className="rounded-2xl border border-[#262626] bg-[#0b0b0b] p-7 sm:p-9 text-center space-y-5">
               <div className="mx-auto w-14 h-14 rounded-2xl border border-[#30f1c7]/30 bg-[#30f1c7]/10 flex items-center justify-center">
-                <MailCheck className="w-7 h-7 text-[#30f1c7]" />
+                {autoVerified ? (
+                  <CheckCircle2 className="w-7 h-7 text-[#30f1c7]" />
+                ) : (
+                  <MailCheck className="w-7 h-7 text-[#30f1c7]" />
+                )}
               </div>
               <div className="space-y-2">
                 <h1 className="font-display uppercase text-4xl leading-none text-white">
-                  Check your inbox
+                  {autoVerified ? "Verified!" : "Check your inbox"}
                 </h1>
                 <p className="text-sm text-[#a6a6a6] leading-relaxed">
-                  We sent a verification link to{" "}
-                  <span className="font-semibold text-white">{email || "your email"}</span>.
-                  Open that link to activate your account and continue to onboarding.
+                  {autoVerified ? (
+                    "Signing you in automatically..."
+                  ) : (
+                    <>
+                      We sent a verification link to{" "}
+                      <span className="font-semibold text-white">{email || "your email"}</span>.
+                      Open that link — this tab will sign you in automatically without refreshing.
+                    </>
+                  )}
                 </p>
               </div>
+              {!autoVerified && (
+                <div className="inline-flex items-center justify-center gap-2 rounded-full border border-[#262626] bg-[#111111] px-3.5 py-1.5 text-[11px] text-[#9a9a9a]">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#30f1c7]" />
+                  Waiting for email verification...
+                </div>
+              )}
               <p className="text-xs text-[#6e6e6e]">
                 Didn&apos;t see it? Check spam or promotions, or resend the link below.
               </p>
@@ -392,7 +497,7 @@ export function AuthForm({
                 )}
 
                 {mode === "signup" && (
-                  <form action={signUpAction} className="space-y-4">
+                  <form action={signUpAction} onSubmit={() => setBackToLoginClicked(false)} className="space-y-4">
                     <input type="hidden" name="role" value={role} />
                     <input type="hidden" name="next" value={initialNext} />
 
@@ -518,7 +623,7 @@ export function AuthForm({
 
                 {mode === "login" && (
                   <div className="space-y-4">
-                  <form action={signInAction} className="space-y-4">
+                  <form action={signInAction} onSubmit={() => setBackToLoginClicked(false)} className="space-y-4">
                     <input type="hidden" name="next" value={initialNext} />
                     <div>
                       <label htmlFor="login-email" className="block text-xs font-medium text-[#b3b3b3] mb-1.5">

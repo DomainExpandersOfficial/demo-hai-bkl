@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { UserRole } from "@/lib/auth";
 
 interface AuthUser {
@@ -30,6 +30,7 @@ export function useAuth() {
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const broadcastedUserIdRef = useRef<string | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -39,7 +40,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       const data = (await response.json().catch(() => null)) as { user?: AuthUser | null } | null;
-      setUser(data && typeof data === "object" ? (data.user ?? null) : null);
+      const nextUser = data && typeof data === "object" ? (data.user ?? null) : null;
+      setUser(nextUser);
+      if (
+        nextUser?.emailVerified &&
+        nextUser.id &&
+        broadcastedUserIdRef.current !== nextUser.id &&
+        typeof BroadcastChannel !== "undefined"
+      ) {
+        broadcastedUserIdRef.current = nextUser.id;
+        const channel = new BroadcastChannel("wellcraft-auth");
+        channel.postMessage({ type: "verified", userId: nextUser.id });
+        channel.close();
+      }
     } catch {
       setUser(null);
     } finally {
@@ -49,6 +62,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     void refresh();
+    if (typeof BroadcastChannel !== "undefined") {
+      const channel = new BroadcastChannel("wellcraft-auth");
+      channel.onmessage = (event) => {
+        const incomingId = (event.data as { userId?: string } | null)?.userId;
+        if (!incomingId || incomingId !== broadcastedUserIdRef.current) {
+          void refresh();
+        }
+      };
+      return () => channel.close();
+    }
   }, [refresh]);
 
   const logout = useCallback(async () => {

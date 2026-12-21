@@ -130,6 +130,71 @@ export async function signUpAction(
   };
 }
 
+/**
+ * Checks whether the account from the pending "Check your inbox" screen is
+ * verified yet. If verified (either via another tab's cookie OR via signing in
+ * with the same in-memory credentials once Supabase marks email_confirmed_at),
+ * returns the destination so the original tab logs in automatically.
+ */
+export async function checkVerificationStatusAction(
+  email: string,
+  password: string,
+  wantedNextRaw = ""
+): Promise<{ verified: boolean; next?: string; rateLimited?: boolean }> {
+  if (!isServerSupabaseConfigured()) return { verified: false };
+
+  const cleanEmail = (email ?? "").trim().toLowerCase();
+  const wantedNext = safeNextPath(wantedNextRaw);
+  const supabase = await createServerSupabaseClient();
+
+  // Path 1: User opened the email link in another tab of the same browser (shared cookie).
+  const {
+    data: { user: cookieUser },
+  } = await supabase.auth.getUser();
+
+  let activeUser =
+    cookieUser && cookieUser.email_confirmed_at && (!cleanEmail || cookieUser.email?.toLowerCase() === cleanEmail)
+      ? cookieUser
+      : null;
+
+  // Path 2: User verified on another device (phone / separate browser) — sign in silently
+  // using the credentials still held in React memory on the waiting screen.
+  if (!activeUser && /^\S+@\S+\.\S+$/.test(cleanEmail) && password) {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: cleanEmail,
+      password,
+    });
+    if (error) {
+      const lower = error.message.toLowerCase();
+      if (lower.includes("rate limit") || lower.includes("too many requests")) {
+        return { verified: false, rateLimited: true };
+      }
+    } else if (data.user?.email_confirmed_at) {
+      activeUser = data.user;
+    } else if (data.session) {
+      await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+    }
+  }
+
+  if (!activeUser) return { verified: false };
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", activeUser.id)
+    .maybeSingle();
+
+  revalidatePath("/", "layout");
+  const role = isUserRole(profile?.role) ? profile.role : null;
+
+  return {
+    verified: true,
+    next: role
+      ? safeNextForRole(wantedNext, role) || dashboardForRole(role)
+      : withNext("/onboarding", wantedNext),
+  };
+}
+
 export async function signInAction(
   _previous: AuthActionState,
   formData: FormData
