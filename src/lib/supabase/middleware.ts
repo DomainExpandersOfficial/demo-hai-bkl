@@ -33,12 +33,6 @@ export async function updateSession(request: NextRequest) {
     return redirectResponse;
   };
 
-  // Local-only preview mode: allow browsing protected pages with mock data.
-  // Never enable PREVIEW_MODE in production.
-  if (process.env.PREVIEW_MODE === "true") {
-    return response;
-  }
-
   // Protected routes stay locked even when Supabase credentials are absent.
   if (!supabaseUrl || !supabaseAnonKey) {
     if (policy === "public") return response;

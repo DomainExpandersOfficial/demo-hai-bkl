@@ -1,11 +1,6 @@
 import { createServerSupabaseClient, isServerSupabaseConfigured } from "@/lib/supabase/server";
 import type { BookingLeadRecord, BookingReviewRecord } from "@/types/creator";
-import { isPreviewMode, previewBookings, previewReviews } from "@/lib/preview-data";
 import { initialsForName } from "@/lib/media";
-
-function usePublicDemoData() {
-  return isPreviewMode() || !isServerSupabaseConfigured();
-}
 
 function safeNumber(value: unknown, fallback = 0) {
   const num = Number(value);
@@ -19,7 +14,7 @@ async function clientOrNull() {
 
 /** Full lifecycle data for one client, scoped by client_id in the query itself. */
 export async function getClientBookings(clientId: string): Promise<BookingLeadRecord[]> {
-  if (isPreviewMode()) return previewBookings.filter((b) => b.client_id === clientId);
+  if (!clientId) return [];
   const supabase = await clientOrNull();
   if (!supabase) return [];
 
@@ -122,7 +117,7 @@ async function attachClientNames(
 }
 
 export async function getCreatorReviews(creatorId: string): Promise<BookingReviewRecord[]> {
-  if (usePublicDemoData()) return previewReviews.filter((r) => r.creator_id === creatorId);
+  if (!creatorId) return [];
   const supabase = await clientOrNull();
   if (!supabase) return [];
 
@@ -140,7 +135,6 @@ export async function getCreatorReviews(creatorId: string): Promise<BookingRevie
 /** Public homepage feed. Only real completed-project reviews exist in this table. */
 export async function getRecentReviews(limit = 8): Promise<BookingReviewRecord[]> {
   const safeLimit = Number.isFinite(limit) ? Math.min(Math.max(Math.trunc(limit), 1), 20) : 8;
-  if (usePublicDemoData()) return previewReviews.slice(0, safeLimit);
   const supabase = await clientOrNull();
   if (!supabase) return [];
 
@@ -156,13 +150,7 @@ export async function getRecentReviews(limit = 8): Promise<BookingReviewRecord[]
 
 /** Real rating derived only from verified completed-project reviews. */
 export async function getCreatorRating(creatorId: string) {
-  if (usePublicDemoData()) {
-    const rows = previewReviews.filter((r) => r.creator_id === creatorId);
-    const valid = rows.map((r) => Number(r.rating)).filter((n) => Number.isFinite(n));
-    if (valid.length === 0) return { rating: 0, reviewCount: 0 };
-    const avg = valid.reduce((sum, n) => sum + n, 0) / valid.length;
-    return { rating: Math.round(avg * 10) / 10, reviewCount: valid.length };
-  }
+  if (!creatorId) return { rating: 0, reviewCount: 0 };
   const supabase = await clientOrNull();
   if (!supabase) return { rating: 0, reviewCount: 0 };
 

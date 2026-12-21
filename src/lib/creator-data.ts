@@ -2,7 +2,6 @@ import { createServerSupabaseClient, isServerSupabaseConfigured } from "@/lib/su
 import { isUuid } from "@/lib/creator-validation";
 import { getCreatorRating } from "@/lib/client-data";
 import { initialsForName } from "@/lib/media";
-import { isPreviewMode, previewCreators, previewServices, previewShowcasePosts, previewBookings } from "@/lib/preview-data";
 import type { ServiceItem } from "@/types";
 import type {
   BookingLeadRecord,
@@ -15,19 +14,13 @@ import type {
 const FALLBACK_IMAGE =
   "https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fm=webp&fit=crop&w=800&q=80";
 
-function usePublicDemoData() {
-  return isPreviewMode() || !isServerSupabaseConfigured();
-}
-
 async function clientOrNull() {
   if (!isServerSupabaseConfigured()) return null;
   return createServerSupabaseClient();
 }
 
 export async function getCreatorProfile(userId: string): Promise<CreatorProfileRecord | null> {
-  if (isPreviewMode()) {
-    return previewCreators.find((c) => c.id === userId || c.user_id === userId) ?? null;
-  }
+  if (!userId) return null;
   const supabase = await clientOrNull();
   if (!supabase) return null;
 
@@ -42,7 +35,7 @@ export async function getCreatorProfile(userId: string): Promise<CreatorProfileR
 }
 
 export async function getCreatorServices(userId: string): Promise<CreatorServiceRecord[]> {
-  if (isPreviewMode()) return previewServices.filter((s) => s.creator_id === userId);
+  if (!userId) return [];
   const supabase = await clientOrNull();
   if (!supabase) return [];
 
@@ -57,7 +50,7 @@ export async function getCreatorServices(userId: string): Promise<CreatorService
 }
 
 export async function getCreatorShowcase(userId: string): Promise<ShowcaseRecord[]> {
-  if (isPreviewMode()) return previewShowcasePosts.filter((p) => p.creator_id === userId);
+  if (!userId) return [];
   const supabase = await clientOrNull();
   if (!supabase) return [];
 
@@ -91,7 +84,7 @@ export async function getCreatorShowcase(userId: string): Promise<ShowcaseRecord
 }
 
 export async function getCreatorLeads(userId: string): Promise<BookingLeadRecord[]> {
-  if (isPreviewMode()) return previewBookings.filter((b) => b.creator_id === userId);
+  if (!userId) return [];
   const supabase = await clientOrNull();
   if (!supabase) return [];
 
@@ -125,12 +118,10 @@ export async function getCreatorLeads(userId: string): Promise<BookingLeadRecord
 
 export async function getPublicCreatorProfile(id: string): Promise<CreatorProfileRecord | null> {
   if (!isUuid(id)) return null;
-  if (usePublicDemoData()) return previewCreators.find((c) => c.id === id) ?? null;
   return getCreatorProfile(id);
 }
 
 export async function getPublicCreators(): Promise<CreatorProfileRecord[]> {
-  if (usePublicDemoData()) return previewCreators;
   const supabase = await clientOrNull();
   if (!supabase) return [];
 
@@ -145,26 +136,12 @@ export async function getPublicCreators(): Promise<CreatorProfileRecord[]> {
 }
 
 export async function getPublishedCreatorShowcase(creatorId: string): Promise<ShowcaseRecord[]> {
-  if (usePublicDemoData()) return previewShowcasePosts.filter((p) => p.creator_id === creatorId && p.is_published);
+  if (!creatorId) return [];
   const posts = await getCreatorShowcase(creatorId);
   return posts.filter((post) => post.is_published);
 }
 
 export async function getCreatorStats(userId: string) {
-  if (isPreviewMode()) {
-    const profile = previewCreators.find((c) => c.id === userId);
-    const services = previewServices.filter((s) => s.creator_id === userId);
-    const showcase = previewShowcasePosts.filter((p) => p.creator_id === userId);
-    const leads = previewBookings.filter((b) => b.creator_id === userId);
-    return {
-      profileComplete: Boolean(profile?.full_name && profile?.category),
-      serviceCount: services.length,
-      activeServiceCount: services.filter((service) => service.is_active).length,
-      showcaseCount: showcase.length,
-      publishedShowcaseCount: showcase.filter((post) => post.is_published).length,
-      newLeadCount: leads.filter((lead) => lead.status === "pending").length,
-    };
-  }
   const [services, showcase, leads, profile] = await Promise.all([
     getCreatorServices(userId),
     getCreatorShowcase(userId),
@@ -183,7 +160,6 @@ export async function getCreatorStats(userId: string) {
 }
 
 export async function getPublicShowcase(): Promise<ShowcaseRecord[]> {
-  if (usePublicDemoData()) return previewShowcasePosts;
   const supabase = await clientOrNull();
   if (!supabase) return [];
 
@@ -239,9 +215,6 @@ export async function getPublicShowcase(): Promise<ShowcaseRecord[]> {
 }
 
 export async function getPublicServices(creatorId?: string): Promise<CreatorServiceRecord[]> {
-  if (usePublicDemoData()) {
-    return previewServices.filter((s) => s.is_active && (!creatorId || s.creator_id === creatorId));
-  }
   const supabase = await clientOrNull();
   if (!supabase) return [];
 
@@ -255,7 +228,6 @@ export async function getPublicServices(creatorId?: string): Promise<CreatorServ
 
 export async function getPublicServiceById(id: string): Promise<CreatorServiceRecord | null> {
   if (!isUuid(id)) return null;
-  if (usePublicDemoData()) return previewServices.find((s) => s.id === id && s.is_active) ?? null;
   const supabase = await clientOrNull();
   if (!supabase) return null;
 
@@ -276,19 +248,13 @@ export async function publicServicesToServiceItems(services: CreatorServiceRecor
   const creatorIds = [...new Set(services.map((service) => service.creator_id).filter(Boolean))];
   let profiles: { id: string; full_name: string; avatar_url: string; category: string }[] = [];
 
-  if (usePublicDemoData()) {
-    profiles = previewCreators
-      .filter((c) => creatorIds.includes(c.id))
-      .map((c) => ({ id: c.id, full_name: c.full_name, avatar_url: c.avatar_url, category: c.category }));
-  } else {
-    const supabase = await clientOrNull();
-    if (supabase && creatorIds.length > 0) {
-      const { data } = await supabase
-        .from("creator_profiles")
-        .select("id, full_name, avatar_url, category")
-        .in("id", creatorIds);
-      profiles = (data ?? []) as typeof profiles;
-    }
+  const supabase = await clientOrNull();
+  if (supabase && creatorIds.length > 0) {
+    const { data } = await supabase
+      .from("creator_profiles")
+      .select("id, full_name, avatar_url, category")
+      .in("id", creatorIds);
+    profiles = (data ?? []) as typeof profiles;
   }
 
   const profileMap = new Map(profiles.map((item) => [item.id, item]));

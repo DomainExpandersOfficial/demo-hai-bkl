@@ -171,6 +171,7 @@ export function Navbar({ transparentOnTop = false }: { transparentOnTop?: boolea
                       <Link
                         key={card.href}
                         href={card.href}
+                        prefetch={card.href.startsWith("/dashboard/") ? false : undefined}
                         tabIndex={dropdownOpen ? 0 : -1}
                         className="group flex items-start gap-5"
                       >
@@ -201,6 +202,7 @@ export function Navbar({ transparentOnTop = false }: { transparentOnTop?: boolea
               <li>
                 <Link
                   href="/dashboard/client"
+                  prefetch={false}
                   className="hover:text-white/70 transition-colors focus-visible:text-white focus-visible:ring-2 focus-visible:ring-[#a974ff] focus-visible:ring-offset-black"
                 >
                   Client Hub
@@ -281,6 +283,7 @@ export function Navbar({ transparentOnTop = false }: { transparentOnTop?: boolea
                       <li key={card.href}>
                         <Link
                           href={card.href}
+                          prefetch={card.href.startsWith("/dashboard/") ? false : undefined}
                           onClick={() => setMobileOpen(false)}
                           className="flex items-start gap-4"
                         >
@@ -305,6 +308,7 @@ export function Navbar({ transparentOnTop = false }: { transparentOnTop?: boolea
               <li>
                 <Link
                   href="/dashboard/client"
+                  prefetch={false}
                   onClick={() => setMobileOpen(false)}
                   className="block py-5 text-2xl font-bold text-white"
                 >
@@ -314,6 +318,7 @@ export function Navbar({ transparentOnTop = false }: { transparentOnTop?: boolea
               <li>
                 <Link
                   href="/dashboard/freelancer"
+                  prefetch={false}
                   onClick={() => setMobileOpen(false)}
                   className="block py-5 text-2xl font-bold text-white"
                 >

@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { createServerSupabaseClient, isServerSupabaseConfigured } from "@/lib/supabase/server";
 import { dashboardForRole, isUserRole, withNext, type UserRole } from "@/lib/auth";
-import { isPreviewMode, PREVIEW_CLIENT_ID, PREVIEW_CREATOR_ID } from "@/lib/preview-data";
 
 export interface AuthUserProfile {
   id: string;
@@ -14,17 +13,6 @@ export interface AuthUserProfile {
 }
 
 export async function getCurrentUserProfile(): Promise<AuthUserProfile | null> {
-  if (isPreviewMode()) {
-    // Default preview identity (client). Role-specific pages use requireRole() which overrides.
-    return {
-      id: PREVIEW_CLIENT_ID,
-      email: "preview.client@wellcraft.local",
-      fullName: "Preview Client",
-      role: "client",
-      signupRole: "client",
-      emailVerified: true,
-    };
-  }
   if (!isServerSupabaseConfigured()) return null;
 
   const supabase = await createServerSupabaseClient();
@@ -56,16 +44,6 @@ export async function getCurrentUserProfile(): Promise<AuthUserProfile | null> {
 }
 
 export async function requireAuthenticatedUser(): Promise<AuthUserProfile> {
-  if (isPreviewMode()) {
-    return {
-      id: PREVIEW_CLIENT_ID,
-      email: "preview.client@wellcraft.local",
-      fullName: "Preview Client",
-      role: "client" as UserRole,
-      signupRole: "client" as UserRole,
-      emailVerified: true,
-    };
-  }
   const profile = await getCurrentUserProfile();
   if (!profile) redirect("/auth");
   if (!profile.emailVerified) redirect("/auth?verify=1");
@@ -74,17 +52,6 @@ export async function requireAuthenticatedUser(): Promise<AuthUserProfile> {
 }
 
 export async function requireRole(role: UserRole): Promise<AuthUserProfile> {
-  if (isPreviewMode()) {
-    const isClient = role === "client";
-    return {
-      id: isClient ? PREVIEW_CLIENT_ID : PREVIEW_CREATOR_ID,
-      email: isClient ? "preview.client@wellcraft.local" : "preview.creator@wellcraft.local",
-      fullName: isClient ? "Preview Client" : "Aarav Mehta",
-      role,
-      signupRole: role,
-      emailVerified: true,
-    };
-  }
   const profile = await requireAuthenticatedUser();
   if (profile.role !== role) redirect(dashboardForRole(profile.role));
   return profile;
@@ -92,16 +59,6 @@ export async function requireRole(role: UserRole): Promise<AuthUserProfile> {
 
 /** Used by onboarding when a verified user has no profile row yet. */
 export async function requireOnboardingUser(): Promise<AuthUserProfile> {
-  if (isPreviewMode()) {
-    return {
-      id: PREVIEW_CLIENT_ID,
-      email: "preview.client@wellcraft.local",
-      fullName: "Preview Client",
-      role: "client" as UserRole,
-      signupRole: "client" as UserRole,
-      emailVerified: true,
-    };
-  }
   const profile = await getCurrentUserProfile();
   if (!profile) redirect("/auth");
   if (!profile.emailVerified) redirect("/auth?verify=1");

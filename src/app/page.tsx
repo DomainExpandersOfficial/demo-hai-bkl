@@ -93,7 +93,9 @@ function highResAvatar(url?: string | null): string {
 
 export default function HomePage() {
   const [freelancers, setFreelancers] = useState<Freelancer[]>([]);
+  const [creatorsLoaded, setCreatorsLoaded] = useState(false);
   const [reviews, setReviews] = useState<BookingReviewRecord[]>([]);
+  const [reviewsLoaded, setReviewsLoaded] = useState(false);
   const [activeCreatorIdx, setActiveCreatorIdx] = useState<number>(0);
   const heroVisualRef = useRef<HTMLDivElement>(null);
   const trustedRef = useRef<HTMLDivElement>(null);
@@ -102,14 +104,16 @@ export default function HomePage() {
     fetch("/api/freelancers")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => setFreelancers(Array.isArray(data?.freelancers) ? data.freelancers : []))
-      .catch(() => setFreelancers([]));
+      .catch(() => setFreelancers([]))
+      .finally(() => setCreatorsLoaded(true));
   }, []);
 
   useEffect(() => {
     fetch("/api/reviews")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => setReviews(Array.isArray(data?.reviews) ? data.reviews : []))
-      .catch(() => setReviews([]));
+      .catch(() => setReviews([]))
+      .finally(() => setReviewsLoaded(true));
   }, []);
 
   // Featured creator stays static unless user selects one.
@@ -277,9 +281,9 @@ export default function HomePage() {
             </div>
 
             {/* Foreground crisp high-res portraits crossfading with feathered seamless mask */}
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-end justify-center sm:justify-end">
-              {freelancers.length > 0 ? (
-                freelancers.map((creator, idx) =>
+            {freelancers.length > 0 && (
+              <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-end justify-center sm:justify-end">
+                {freelancers.map((creator, idx) =>
                   creator.avatarUrl ? (
                     <img
                       key={`portrait-${creator.id}`}
@@ -295,80 +299,100 @@ export default function HomePage() {
                       }`}
                     />
                   ) : null
-                )
-              ) : (
-                <div className="h-[72%] w-[52%] rounded-t-[2rem] bg-[#151515] border border-[#2a2a2a] mr-8" />
-              )}
-            </div>
+                )}
+              </div>
+            )}
 
             <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/80 to-transparent" />
             <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black via-black/55 to-transparent" />
             <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 w-full sm:w-[64%] bg-gradient-to-r from-black/85 via-black/45 to-transparent" />
 
             <div className="wc-container relative z-20 min-h-[540px] sm:min-h-[640px] lg:min-h-[700px] py-8 sm:py-12 flex flex-col justify-between">
-              <div className="flex items-center gap-3">
-                <span className="inline-flex items-center rounded-full border border-white/15 bg-black/35 backdrop-blur-md px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/85">
-                  Top Performer #{String(safeActiveIdx + 1).padStart(2, "0")}
-                </span>
-                {featuredCreator && (
-                  <span className="text-xs text-white/60 hidden sm:inline">
-                    {(featuredCreator.reviewCount ?? 0) > 0
-                      ? `${(Number.isFinite(Number(featuredCreator.rating)) ? Number(featuredCreator.rating) : 0).toFixed(1)} rating`
-                      : "New on WellCraft"}
+              {!creatorsLoaded ? (
+                <div className="flex-1 flex items-center justify-center">
+                  <p className="text-xs uppercase tracking-[0.18em] text-white/45 animate-pulse">Loading creators...</p>
+                </div>
+              ) : !featuredCreator ? (
+                <div className="flex-1 flex flex-col items-start justify-center max-w-xl gap-5">
+                  <span className="inline-flex items-center rounded-full border border-white/15 bg-black/35 backdrop-blur-md px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/75">
+                    No creators yet
                   </span>
-                )}
-              </div>
-
-              <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
-                {featuredCreator && (() => {
-                  const nameParts = (featuredCreator.name || "WellCraft Creator").trim().split(/\s+/).filter(Boolean);
-                  const firstName = nameParts[0] || "WellCraft";
-                  const restName = nameParts.slice(1).join(" ") || "Creator";
-                  const topSkill = Array.isArray(featuredCreator.skills) ? featuredCreator.skills[0] : "";
-                  return (
-                    <div className="max-w-xl">
-                      <p className="text-[11px] uppercase tracking-[0.18em] text-white/55 mb-2.5">Featured creator</p>
-                      <h3 className="font-display uppercase text-[clamp(2.75rem,6.5vw,5.75rem)] leading-[1.02] text-white">
-                        {firstName}
-                        <span className="block text-white/70">{restName}</span>
-                      </h3>
-                      <p className="mt-4 text-sm sm:text-base text-[#d4d4d4] max-w-md leading-relaxed">
-                        {topSkill || "Top creator"} based in {featuredCreator.location || "India"}. Trusted for quality delivery and clean communication.
-                      </p>
-                      <div className="mt-6 flex flex-wrap gap-2.5">
-                        <Link href={`/freelancers/${featuredCreator.id}`} className="wc-btn-primary !px-5 !py-3 text-sm">View profile</Link>
-                        <Link href={`/messages?start_creator=${featuredCreator.id}`} className="wc-btn-outlined !px-5 !py-3 text-sm">Message</Link>
-                      </div>
-                    </div>
-                  );
-                })()}
-
-                {freelancers.length > 1 && (
-                  <div className="flex flex-wrap items-center gap-5 border-t lg:border-t-0 border-white/10 pt-4 lg:pt-0">
-                    {freelancers.map((creator, idx) => (
-                      <button
-                        key={creator.id}
-                        type="button"
-                        onClick={() => setActiveCreatorIdx(idx)}
-                        onMouseEnter={() => setActiveCreatorIdx(idx)}
-                        onFocus={() => setActiveCreatorIdx(idx)}
-                        className={`group text-left pb-1.5 border-b transition-colors cursor-pointer ${
-                          idx === safeActiveIdx
-                            ? "border-[#a974ff] text-white"
-                            : "border-transparent text-white/45 hover:text-white/80 hover:border-white/30"
-                        }`}
-                      >
-                        <span className={`block text-[10px] font-semibold tabular-nums tracking-[0.14em] ${idx === safeActiveIdx ? "text-[#a974ff]" : "text-white/35"}`}>
-                          {String(idx + 1).padStart(2, "0")}
-                        </span>
-                        <span className="text-xs font-medium whitespace-nowrap">
-                          {(creator.name || "Creator").trim().split(/\s+/)[0] || "Creator"}
-                        </span>
-                      </button>
-                    ))}
+                  <h3 className="font-display uppercase text-[clamp(2.5rem,6vw,5rem)] leading-[1.02] text-white">
+                    Roster opening soon
+                  </h3>
+                  <p className="text-sm sm:text-base text-[#b3b3b3] leading-relaxed max-w-md">
+                    Creator profiles appear here automatically once real creators sign up and publish their studio details.
+                  </p>
+                  <div className="flex flex-wrap gap-2.5 pt-1">
+                    <Link href="/auth" className="wc-btn-primary !px-5 !py-3 text-sm">Join as a creator</Link>
+                    <Link href="/explore" className="wc-btn-outlined !px-5 !py-3 text-sm">Explore marketplace</Link>
                   </div>
-                )}
-              </div>
+                </div>
+              ) : (
+                <>
+                  <div className="flex items-center gap-3">
+                    <span className="inline-flex items-center rounded-full border border-white/15 bg-black/35 backdrop-blur-md px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/85">
+                      Top Performer #{String(safeActiveIdx + 1).padStart(2, "0")}
+                    </span>
+                    <span className="text-xs text-white/60 hidden sm:inline">
+                      {(featuredCreator.reviewCount ?? 0) > 0
+                        ? `${(Number.isFinite(Number(featuredCreator.rating)) ? Number(featuredCreator.rating) : 0).toFixed(1)} rating`
+                        : "New on WellCraft"}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
+                    {(() => {
+                      const nameParts = (featuredCreator.name || "WellCraft Creator").trim().split(/\s+/).filter(Boolean);
+                      const firstName = nameParts[0] || "WellCraft";
+                      const restName = nameParts.slice(1).join(" ") || "Creator";
+                      const topSkill = Array.isArray(featuredCreator.skills) ? featuredCreator.skills[0] : "";
+                      return (
+                        <div className="max-w-xl">
+                          <p className="text-[11px] uppercase tracking-[0.18em] text-white/55 mb-2.5">Featured creator</p>
+                          <h3 className="font-display uppercase text-[clamp(2.75rem,6.5vw,5.75rem)] leading-[1.02] text-white">
+                            {firstName}
+                            <span className="block text-white/70">{restName}</span>
+                          </h3>
+                          <p className="mt-4 text-sm sm:text-base text-[#d4d4d4] max-w-md leading-relaxed">
+                            {topSkill || "Top creator"} based in {featuredCreator.location || "India"}. Trusted for quality delivery and clean communication.
+                          </p>
+                          <div className="mt-6 flex flex-wrap gap-2.5">
+                            <Link href={`/freelancers/${featuredCreator.id}`} className="wc-btn-primary !px-5 !py-3 text-sm">View profile</Link>
+                            <Link href={`/messages?start_creator=${featuredCreator.id}`} className="wc-btn-outlined !px-5 !py-3 text-sm">Message</Link>
+                          </div>
+                        </div>
+                      );
+                    })()}
+
+                    {freelancers.length > 1 && (
+                      <div className="flex flex-wrap items-center gap-5 border-t lg:border-t-0 border-white/10 pt-4 lg:pt-0">
+                        {freelancers.map((creator, idx) => (
+                          <button
+                            key={creator.id}
+                            type="button"
+                            onClick={() => setActiveCreatorIdx(idx)}
+                            onMouseEnter={() => setActiveCreatorIdx(idx)}
+                            onFocus={() => setActiveCreatorIdx(idx)}
+                            className={`group text-left pb-1.5 border-b transition-colors cursor-pointer ${
+                              idx === safeActiveIdx
+                                ? "border-[#a974ff] text-white"
+                                : "border-transparent text-white/45 hover:text-white/80 hover:border-white/30"
+                            }`}
+                          >
+                            <span className={`block text-[10px] font-semibold tabular-nums tracking-[0.14em] ${idx === safeActiveIdx ? "text-[#a974ff]" : "text-white/35"}`}>
+                              {String(idx + 1).padStart(2, "0")}
+                            </span>
+                            <span className="text-xs font-medium whitespace-nowrap">
+                              {(creator.name || "Creator").trim().split(/\s+/)[0] || "Creator"}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </section>
@@ -483,7 +507,11 @@ export default function HomePage() {
             className={reviews.length === 0 ? "flex justify-center" : "wc-marquee-track"}
             style={reviews.length === 0 ? undefined : { animationDuration: marqueeDuration }}
           >
-            {reviews.length === 0 ? (
+            {!reviewsLoaded ? (
+              <p className="text-xs uppercase tracking-[0.18em] text-[#666666] text-center px-4 animate-pulse">
+                Loading reviews...
+              </p>
+            ) : reviews.length === 0 ? (
               <p className="text-sm text-[#808080] text-center px-4">
                 No completed-project reviews yet. Reviews appear here after a client
                 reviews a finished booking.

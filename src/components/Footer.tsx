@@ -68,6 +68,7 @@ export function Footer() {
                   <li key={link.label}>
                     <Link
                       href={link.href}
+                      prefetch={link.href.startsWith("/dashboard/") || link.href.startsWith("/messages") ? false : undefined}
                       className="hover:text-[#f2f2f2] transition-colors focus-visible:ring-2 focus-visible:ring-[#a974ff] focus-visible:ring-offset-black"
                     >
                       {link.label}
@@ -104,6 +105,7 @@ export function Footer() {
                       <li key={link.label}>
                         <Link
                           href={link.href}
+                          prefetch={link.href.startsWith("/dashboard/") || link.href.startsWith("/messages") ? false : undefined}
                           className="hover:text-white transition-colors focus-visible:ring-2 focus-visible:ring-[#a974ff] focus-visible:ring-offset-black"
                         >
                           {link.label}
