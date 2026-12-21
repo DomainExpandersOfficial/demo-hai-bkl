@@ -12,37 +12,39 @@ const SHOWCASE_DISCIPLINES = [
     name: "Reel Editing",
     href: "/explore",
     image:
-      "https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fm=webp&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fm=webp&fit=crop&w=960&q=82",
+    alt: "Video editing timeline for short-form reels",
   },
   {
     name: "4K Cinema",
     href: "/explore",
-    image:
-      "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fm=webp&fit=crop&w=800&q=80",
+    image: "/images/disciplines/4k-cinema.webp",
+    alt: "Rigged 4K cinema camera on a film set",
   },
   {
     name: "Photo Retouch",
     href: "/explore",
-    image:
-      "https://images.unsplash.com/photo-1542038784456-1ea8e935640e?auto=format&fm=webp&fit=crop&w=800&q=80",
+    image: "/images/disciplines/photo-retouch.webp",
+    alt: "Color-calibrated monitor showing portrait before and after retouching",
   },
   {
     name: "Color Grading",
     href: "/explore",
-    image:
-      "https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fm=webp&fit=crop&w=800&q=80",
+    image: "/images/disciplines/color-grading.webp",
+    alt: "Cinema color grading suite with trackball console and scopes",
   },
   {
     name: "Wedding Film",
     href: "/explore",
     image:
-      "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fm=webp&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fm=webp&fit=crop&w=960&q=82",
+    alt: "Cinematic outdoor wedding couple shot",
   },
   {
     name: "Podcast Production",
     href: "/explore",
-    image:
-      "https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fm=webp&fit=crop&w=800&q=80",
+    image: "/images/disciplines/podcast-production.webp",
+    alt: "Dark acoustic video podcast studio with broadcast microphones",
   },
 ];
 
@@ -50,10 +52,12 @@ function DisciplineRow({
   name,
   href,
   image,
+  alt,
 }: {
   name: string;
   href: string;
   image: string;
+  alt: string;
 }) {
   const [hovered, setHovered] = useState(false);
 
@@ -71,9 +75,10 @@ function DisciplineRow({
       </Link>
       <img
         src={image}
-        alt=""
-        aria-hidden="true"
+        alt={hovered ? alt : ""}
+        aria-hidden={!hovered}
         loading="lazy"
+        decoding="async"
         className={`hidden sm:block pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 w-[320px] lg:w-[460px] aspect-video object-cover rounded-xl z-0 transition-all duration-500 shadow-2xl shadow-black/70 ring-1 ring-white/10 ${
           hovered ? "opacity-100 scale-105" : "opacity-0 scale-95"
         }`}
