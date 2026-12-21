@@ -51,20 +51,40 @@ export async function POST(request: Request) {
     return badRequest("Reviews are available after a project is completed.", 403);
   }
 
-  const { data, error } = await supabase
-    .from("project_reviews")
-    .insert({
-      booking_id: bookingId,
-      creator_id: booking.creator_id,
-      client_id: guard.profile.id,
-      rating,
-      comment: readText(body.comment, 2000),
-    })
-    .select("*")
-    .maybeSingle();
+    const { data, error } = await supabase
+      .from("project_reviews")
+      .insert({
+        booking_id: bookingId,
+        creator_id: booking.creator_id,
+        client_id: guard.profile.id,
+        rating,
+        comment: readText(body.comment, 2000),
+        reviewer_name: guard.profile.fullName || "WellCraft Client",
+      })
+      .select("*")
+      .maybeSingle();
 
   if (error) {
     if (error.code === "23505") return badRequest("You already reviewed this booking.", 409);
+    // Fallback if migration 006 hasn't added reviewer_name yet.
+    if (error.message?.includes("reviewer_name")) {
+      const retry = await supabase
+        .from("project_reviews")
+        .insert({
+          booking_id: bookingId,
+          creator_id: booking.creator_id,
+          client_id: guard.profile.id,
+          rating,
+          comment: readText(body.comment, 2000),
+        })
+        .select("*")
+        .maybeSingle();
+      if (retry.error) {
+        if (retry.error.code === "23505") return badRequest("You already reviewed this booking.", 409);
+        return badRequest(retry.error.message);
+      }
+      return NextResponse.json({ review: retry.data }, { status: 201 });
+    }
     return badRequest(error.message);
   }
 

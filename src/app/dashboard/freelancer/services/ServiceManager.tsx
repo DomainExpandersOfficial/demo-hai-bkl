@@ -64,22 +64,30 @@ export function ServiceManager({ initialServices }: { initialServices: CreatorSe
 
     try {
       if (editing && draft.id) {
-        await parseResponse(
+        const result = await parseResponse(
           await fetch("/api/creator/services", {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ ...payload, id: draft.id }),
           })
         );
+        if (result?.service) {
+          setServices((current) =>
+            current.map((item) => (item.id === draft.id ? (result.service as CreatorServiceRecord) : item))
+          );
+        }
         setMessage("Service updated.");
       } else {
-        await parseResponse(
+        const result = await parseResponse(
           await fetch("/api/creator/services", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload),
           })
         );
+        if (result?.service) {
+          setServices((current) => [result.service as CreatorServiceRecord, ...current]);
+        }
         setMessage("Service created.");
       }
       reset();
@@ -94,12 +102,19 @@ export function ServiceManager({ initialServices }: { initialServices: CreatorSe
   async function toggleActive(service: CreatorServiceRecord) {
     setBusy(true);
     try {
-      await parseResponse(
+      const result = await parseResponse(
         await fetch("/api/creator/services", {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ id: service.id, is_active: !service.is_active }),
         })
+      );
+      setServices((current) =>
+        current.map((item) =>
+          item.id === service.id
+            ? ((result?.service as CreatorServiceRecord | undefined) ?? { ...item, is_active: !service.is_active })
+            : item
+        )
       );
       setMessage(service.is_active ? "Service hidden from explore." : "Service published to explore.");
       router.refresh();

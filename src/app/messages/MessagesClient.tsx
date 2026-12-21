@@ -143,7 +143,8 @@ export function MessagesClient() {
         if (targetId) await openConversation(targetId);
         router.replace("/messages");
       } catch (error) {
-        setListError(messageFromError(error));
+        setChatError(messageFromError(error));
+        setChatStatus("error");
       }
     })();
   }, [currentUserId, listStatus, searchParams, refreshList, openConversation, router]);

@@ -55,7 +55,8 @@ export function BookingForm({
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error ?? "Could not send booking request.");
 
-      setMessage("Booking request sent. The creator will see it in their leads dashboard.");
+      setMessage("Booking request sent. Redirecting to your bookings...");
+      router.push("/dashboard/client?booked=1");
       router.refresh();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not send booking request.");

@@ -203,15 +203,15 @@ export default function HomePage() {
           <div ref={trustedRef} className="absolute inset-x-0 bottom-6 sm:bottom-10 z-10 px-5">
             <div className="flex flex-wrap items-center justify-center gap-x-5 sm:gap-x-10 gap-y-2 text-white/60">
               <span className="w-full sm:w-auto text-center text-[10px] sm:text-xs font-medium tracking-[0.18em] uppercase text-white/45">
-                Trusted by
+                Core crafts
               </span>
-              {["KALA STUDIOS", "FRAMESHIFT", "MONOLITH", "VERVE MEDIA", "STUDIO 24"].map(
-                (brand) => (
+              {["REEL EDITING", "4K CINEMA", "COLOR GRADING", "PHOTO RETOUCH", "WEDDING FILM"].map(
+                (craft) => (
                   <span
-                    key={brand}
+                    key={craft}
                     className="text-[10px] sm:text-sm font-black tracking-[0.14em] sm:tracking-[0.18em] uppercase"
                   >
-                    {brand}
+                    {craft}
                   </span>
                 )
               )}

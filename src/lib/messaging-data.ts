@@ -53,8 +53,8 @@ async function hydrateConversations(
             .in("id", creatorIds)
         : Promise.resolve({ data: [] as { id: string; full_name: string; avatar_url: string; headline: string }[] | null }),
       bookingIds.length
-        ? supabase.from("booking_leads").select("id, subject, status").in("id", bookingIds)
-        : Promise.resolve({ data: [] as { id: string; subject: string; status: string }[] | null }),
+        ? supabase.from("booking_leads").select("id, subject, status, client_name").in("id", bookingIds)
+        : Promise.resolve({ data: [] as { id: string; subject: string; status: string; client_name: string | null }[] | null }),
       conversationIds.length
         ? supabase
             .from("messages")
@@ -80,7 +80,7 @@ async function hydrateConversations(
     }[]).map((item) => [item.id, item])
   );
   const bookingMap = new Map(
-    ((bookings ?? []) as { id: string; subject: string; status: string }[]).map((item) => [
+    ((bookings ?? []) as { id: string; subject: string; status: string; client_name?: string | null }[]).map((item) => [
       item.id,
       item,
     ])
@@ -110,14 +110,16 @@ async function hydrateConversations(
     const counterpartId = viewerIsClient ? row.creator_id : row.client_id;
     const creator = creatorMap.get(counterpartId);
     const profile = profileMap.get(counterpartId);
+    const booking = row.booking_id ? bookingMap.get(row.booking_id) ?? null : null;
     const name =
       creator?.full_name ||
       profile?.full_name ||
+      (!viewerIsClient ? booking?.client_name : null) ||
       (viewerIsClient ? "WellCraft Creator" : "WellCraft Client");
 
     return {
       ...row,
-      booking: row.booking_id ? bookingMap.get(row.booking_id) ?? null : null,
+      booking: booking ? { id: booking.id, subject: booking.subject, status: booking.status } : null,
       counterpart: {
         id: counterpartId,
         name,

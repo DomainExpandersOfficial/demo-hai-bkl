@@ -63,22 +63,32 @@ export function ShowcaseManager({ initialPosts }: { initialPosts: ShowcaseRecord
 
     try {
       if (editing && draft.id) {
-        await parseResponse(
+        const result = await parseResponse(
           await fetch("/api/creator/showcase", {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ ...payload, id: draft.id }),
           })
         );
+        if (result?.post) {
+          setPosts((current) =>
+            current.map((item) =>
+              item.id === draft.id ? { ...item, ...(result.post as ShowcaseRecord) } : item
+            )
+          );
+        }
         setMessage("Showcase post updated.");
       } else {
-        await parseResponse(
+        const result = await parseResponse(
           await fetch("/api/creator/showcase", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload),
           })
         );
+        if (result?.post) {
+          setPosts((current) => [{ ...(result.post as ShowcaseRecord), media: [] }, ...current]);
+        }
         setMessage("Showcase post created.");
       }
       reset();
@@ -94,12 +104,19 @@ export function ShowcaseManager({ initialPosts }: { initialPosts: ShowcaseRecord
     setBusy(true);
     setMessage("");
     try {
-      await parseResponse(
+      const result = await parseResponse(
         await fetch("/api/creator/showcase", {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ id: post.id, is_published: !post.is_published }),
         })
+      );
+      setPosts((current) =>
+        current.map((item) =>
+          item.id === post.id
+            ? { ...item, ...((result?.post as Partial<ShowcaseRecord> | undefined) ?? { is_published: !post.is_published }) }
+            : item
+        )
       );
       setMessage(post.is_published ? "Post unpublished." : "Post published to /showcase.");
       router.refresh();
@@ -147,7 +164,7 @@ export function ShowcaseManager({ initialPosts }: { initialPosts: ShowcaseRecord
       if (typeof upload?.path !== "string" || typeof upload?.public_url !== "string") {
         throw new Error("Upload succeeded without file metadata.");
       }
-      await parseResponse(
+      const mediaResult = await parseResponse(
         await fetch("/api/creator/showcase-media", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -160,6 +177,15 @@ export function ShowcaseManager({ initialPosts }: { initialPosts: ShowcaseRecord
           }),
         })
       );
+      if (mediaResult?.media) {
+        setPosts((current) =>
+          current.map((item) =>
+            item.id === post.id
+              ? { ...item, media: [...(item.media ?? []), mediaResult.media] }
+              : item
+          )
+        );
+      }
       setMessage("Media added to showcase post.");
       router.refresh();
     } catch (error) {
@@ -361,7 +387,7 @@ export function ShowcaseManager({ initialPosts }: { initialPosts: ShowcaseRecord
                   onClick={() => fileRefs.current[post.id]?.click()}
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#a974ff] hover:text-white transition"
                 >
-                  <Plus className="w-3.5 h-3.5" /> Add WebP / WebM
+                  <Plus className="w-3.5 h-3.5" /> Add WebM video
                 </button>
                 <input
                   ref={(node) => { fileRefs.current[post.id] = node; }}

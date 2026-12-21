@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getPublicCreators } from "@/lib/creator-data";
+import { getCreatorCompletedCounts, getPublicCreators } from "@/lib/creator-data";
 import { getCreatorRating } from "@/lib/client-data";
 import { initialsForName } from "@/lib/media";
 import { readCategory } from "@/lib/creator-validation";
@@ -29,6 +29,8 @@ export async function GET(request: NextRequest) {
     return matchCategory && (!query || haystack.includes(query));
   });
 
+  const completedCounts = await getCreatorCompletedCounts(filtered.map((p) => p.id));
+
   const freelancers: Freelancer[] = await Promise.all(
     filtered.map(async (profile) => {
       const rating = await getCreatorRating(profile.id);
@@ -41,7 +43,7 @@ export async function GET(request: NextRequest) {
         location: profile.location || "Location not set",
         rating: rating.rating,
         reviewCount: rating.reviewCount,
-        completedOrders: 0,
+        completedOrders: completedCounts.get(profile.id) ?? 0,
         responseTime: "—",
         hourlyRate: 0,
         bio: profile.bio || "This creator is setting up their studio profile.",

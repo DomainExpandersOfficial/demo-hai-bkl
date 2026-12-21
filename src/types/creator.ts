@@ -108,5 +108,6 @@ export interface BookingReviewRecord {
   rating: number;
   comment: string;
   created_at: string;
+  reviewer_name?: string | null;
   client_name?: string;
 }

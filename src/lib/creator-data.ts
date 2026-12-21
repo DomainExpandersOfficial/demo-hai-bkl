@@ -304,3 +304,25 @@ export function firstShowcaseMedia(post: ShowcaseRecord) {
 export async function getPublicShowcaseByCreator(creatorId: string): Promise<ShowcaseRecord[]> {
   return getPublishedCreatorShowcase(creatorId);
 }
+
+/** Real completed booking counts via RPC (safe 0 fallback until migration 006 is applied). */
+export async function getCreatorCompletedCounts(creatorIds: string[]): Promise<Map<string, number>> {
+  const counts = new Map<string, number>();
+  const validIds = [...new Set(creatorIds.filter((id) => isUuid(id)))];
+  if (validIds.length === 0) return counts;
+
+  const supabase = await clientOrNull();
+  if (!supabase) return counts;
+
+  const { data, error } = await supabase.rpc("get_creator_completed_counts", {
+    creator_ids: validIds,
+  });
+  if (error || !Array.isArray(data)) return counts;
+
+  for (const row of data as { creator_id?: string; completed_orders?: number }[]) {
+    if (row?.creator_id && Number.isFinite(Number(row.completed_orders))) {
+      counts.set(row.creator_id, Math.max(0, Math.trunc(Number(row.completed_orders))));
+    }
+  }
+  return counts;
+}

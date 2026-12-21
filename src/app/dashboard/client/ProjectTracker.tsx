@@ -44,6 +44,7 @@ async function parseResponse(response: Response) {
 
 export function ProjectTracker({ bookings }: { bookings: BookingLeadRecord[] }) {
   const router = useRouter();
+  const [items, setItems] = useState(bookings);
   const [busyId, setBusyId] = useState("");
   const [reviewFor, setReviewFor] = useState<BookingLeadRecord | null>(null);
   const [rating, setRating] = useState(5);
@@ -55,7 +56,7 @@ export function ProjectTracker({ bookings }: { bookings: BookingLeadRecord[] }) 
     setBusyId(booking.id);
     setMessage("");
     try {
-      await parseResponse(
+      const result = await parseResponse(
         await fetch("/api/leads", {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
@@ -63,6 +64,13 @@ export function ProjectTracker({ bookings }: { bookings: BookingLeadRecord[] }) 
         })
       );
       setMessage("Booking cancelled.");
+      setItems((current) =>
+        current.map((item) =>
+          item.id === booking.id
+            ? { ...item, status: "cancelled", cancelled_at: result?.lead?.cancelled_at ?? new Date().toISOString() }
+            : item
+        )
+      );
       router.refresh();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not cancel booking.");
@@ -89,6 +97,9 @@ export function ProjectTracker({ bookings }: { bookings: BookingLeadRecord[] }) 
         })
       );
       setMessage("Thank you. Your review is published.");
+      setItems((current) =>
+        current.map((item) => (item.id === reviewFor.id ? { ...item, hasReview: true } : item))
+      );
       setReviewFor(null);
       setComment("");
       setRating(5);
@@ -110,7 +121,7 @@ export function ProjectTracker({ bookings }: { bookings: BookingLeadRecord[] }) 
         </p>
       )}
 
-      {bookings.length === 0 && (
+      {items.length === 0 && (
         <div className="bg-[#0f0f0f] rounded-2xl border border-[#262626] p-12 text-center space-y-2">
           <p className="text-base font-bold text-white">No projects yet</p>
           <p className="text-xs text-[#999999]">
@@ -119,7 +130,7 @@ export function ProjectTracker({ bookings }: { bookings: BookingLeadRecord[] }) 
         </div>
       )}
 
-      {bookings.map((booking) => {
+      {items.map((booking) => {
         const step = currentStep(booking.status);
         const terminal = booking.status === "rejected" || booking.status === "cancelled";
         const canCancel = Boolean(CLIENT_TRANSITIONS[booking.status]?.includes("cancelled"));

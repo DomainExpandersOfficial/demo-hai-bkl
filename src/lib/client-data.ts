@@ -112,7 +112,10 @@ async function attachClientNames(
 
   return reviews.map((review) => ({
     ...review,
-    client_name: clientMap.get(review.client_id)?.full_name || "WellCraft Client",
+    client_name:
+      review.reviewer_name?.trim() ||
+      clientMap.get(review.client_id)?.full_name ||
+      "WellCraft Client",
   }));
 }
 
