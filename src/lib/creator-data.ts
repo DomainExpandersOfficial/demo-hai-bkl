@@ -1,6 +1,6 @@
 import { createServerSupabaseClient, isServerSupabaseConfigured } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/creator-validation";
-import { getCreatorRating } from "@/lib/client-data";
+import { getCreatorRatings } from "@/lib/client-data";
 import { initialsForName } from "@/lib/media";
 import type { ServiceItem } from "@/types";
 import type {
@@ -258,11 +258,7 @@ export async function publicServicesToServiceItems(services: CreatorServiceRecor
   }
 
   const profileMap = new Map(profiles.map((item) => [item.id, item]));
-  const ratingByCreator = new Map(
-    await Promise.all(
-      creatorIds.map(async (creatorId) => [creatorId, await getCreatorRating(creatorId)] as const)
-    )
-  );
+  const ratingByCreator = await getCreatorRatings(creatorIds);
 
   return services.map((service) => {
     const profile = profileMap.get(service.creator_id);

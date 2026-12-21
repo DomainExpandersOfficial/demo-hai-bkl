@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getCreatorCompletedCounts, getPublicCreators } from "@/lib/creator-data";
-import { getCreatorRating } from "@/lib/client-data";
+import { getCreatorRatings } from "@/lib/client-data";
 import { initialsForName } from "@/lib/media";
 import { readCategory } from "@/lib/creator-validation";
 import type { Freelancer } from "@/types";
@@ -29,31 +29,33 @@ export async function GET(request: NextRequest) {
     return matchCategory && (!query || haystack.includes(query));
   });
 
-  const completedCounts = await getCreatorCompletedCounts(filtered.map((p) => p.id));
+  const creatorIds = filtered.map((p) => p.id);
+  const [completedCounts, ratings] = await Promise.all([
+    getCreatorCompletedCounts(creatorIds),
+    getCreatorRatings(creatorIds),
+  ]);
 
-  const freelancers: Freelancer[] = await Promise.all(
-    filtered.map(async (profile) => {
-      const rating = await getCreatorRating(profile.id);
-      const name = profile.full_name || "WellCraft Creator";
-      return {
-        id: profile.id,
-        name,
-        initials: initialsForName(name),
-        role: profile.headline || profile.category || "WellCraft Creator",
-        location: profile.location || "Location not set",
-        rating: rating.rating,
-        reviewCount: rating.reviewCount,
-        completedOrders: completedCounts.get(profile.id) ?? 0,
-        responseTime: "—",
-        hourlyRate: 0,
-        bio: profile.bio || "This creator is setting up their studio profile.",
-        skills: Array.isArray(profile.skills) ? profile.skills : [],
-        equipment: Array.isArray(profile.equipment) ? profile.equipment : [],
-        demos: [],
-        avatarUrl: profile.avatar_url || "",
-      };
-    })
-  );
+  const freelancers: Freelancer[] = filtered.map((profile) => {
+    const rating = ratings.get(profile.id) ?? { rating: 0, reviewCount: 0 };
+    const name = profile.full_name || "WellCraft Creator";
+    return {
+      id: profile.id,
+      name,
+      initials: initialsForName(name),
+      role: profile.headline || profile.category || "WellCraft Creator",
+      location: profile.location || "Location not set",
+      rating: rating.rating,
+      reviewCount: rating.reviewCount,
+      completedOrders: completedCounts.get(profile.id) ?? 0,
+      responseTime: "—",
+      hourlyRate: 0,
+      bio: profile.bio || "This creator is setting up their studio profile.",
+      skills: Array.isArray(profile.skills) ? profile.skills : [],
+      equipment: Array.isArray(profile.equipment) ? profile.equipment : [],
+      demos: [],
+      avatarUrl: profile.avatar_url || "",
+    };
+  });
 
   return NextResponse.json({ freelancers }, { status: 200 });
 }

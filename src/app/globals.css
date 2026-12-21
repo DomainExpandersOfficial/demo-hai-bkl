@@ -202,13 +202,29 @@ html {
   transform: scale(1.08);
 }
 
+@keyframes wc-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.wc-skeleton {
+  background: linear-gradient(90deg, #111111 25%, #1d1d1d 50%, #111111 75%);
+  background-size: 200% 100%;
+  animation: wc-shimmer 1.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   /* Keep the reviews marquee moving, but gentler when reduced motion is on */
   .wc-marquee-track {
     animation-duration: 60s;
   }
   .wc-card-img,
-  .wc-crew-pulse {
+  .wc-crew-pulse,
+  .wc-skeleton {
     animation: none;
     transition: none;
   }

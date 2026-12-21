@@ -151,27 +151,43 @@ export async function getRecentReviews(limit = 8): Promise<BookingReviewRecord[]
   return attachClientNames(supabase, (data ?? []) as unknown as BookingReviewRecord[]);
 }
 
-/** Real rating derived only from verified completed-project reviews. */
-export async function getCreatorRating(creatorId: string) {
-  if (!creatorId) return { rating: 0, reviewCount: 0 };
+/** Real ratings fetched in one batched query across multiple creators. */
+export async function getCreatorRatings(
+  creatorIds: string[]
+): Promise<Map<string, { rating: number; reviewCount: number }>> {
+  const result = new Map<string, { rating: number; reviewCount: number }>();
+  const uniqueIds = [...new Set(creatorIds.filter(Boolean))];
+  if (uniqueIds.length === 0) return result;
+
   const supabase = await clientOrNull();
-  if (!supabase) return { rating: 0, reviewCount: 0 };
+  if (!supabase) return result;
 
   const { data, error } = await supabase
     .from("project_reviews")
-    .select("rating")
-    .eq("creator_id", creatorId);
+    .select("creator_id, rating")
+    .in("creator_id", uniqueIds);
 
-  if (error || !data || data.length === 0) return { rating: 0, reviewCount: 0 };
-  const valid = (data as { rating: number | null }[])
-    .map((row) => Number(row.rating))
-    .filter((n) => Number.isFinite(n));
-  if (valid.length === 0) return { rating: 0, reviewCount: 0 };
-  const total = valid.reduce((sum, n) => sum + n, 0);
-  return {
-    rating: Math.round((total / valid.length) * 10) / 10,
-    reviewCount: valid.length,
-  };
+  if (error || !data) return result;
+
+  const totals = new Map<string, { sum: number; count: number }>();
+  for (const row of data as { creator_id: string; rating: number | null }[]) {
+    const num = Number(row.rating);
+    if (!row.creator_id || !Number.isFinite(num)) continue;
+    const prev = totals.get(row.creator_id) ?? { sum: 0, count: 0 };
+    totals.set(row.creator_id, { sum: prev.sum + num, count: prev.count + 1 });
+  }
+
+  for (const [id, { sum, count }] of totals.entries()) {
+    result.set(id, { rating: Math.round((sum / count) * 10) / 10, reviewCount: count });
+  }
+  return result;
+}
+
+/** Real rating derived only from verified completed-project reviews. */
+export async function getCreatorRating(creatorId: string) {
+  if (!creatorId) return { rating: 0, reviewCount: 0 };
+  const map = await getCreatorRatings([creatorId]);
+  return map.get(creatorId) ?? { rating: 0, reviewCount: 0 };
 }
 
 export function initialsForClient(name?: string | null) {
