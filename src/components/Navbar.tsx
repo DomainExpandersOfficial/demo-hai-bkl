@@ -219,26 +219,6 @@ export function Navbar({ transparentOnTop = false }: { transparentOnTop?: boolea
                   </div>
                 </div>
               </li>
-              <li>
-                <Link
-                  href={isLoggedIn ? workspaceHref : "/dashboard/client"}
-                  prefetch={false}
-                  className="hover:text-white/70 transition-colors focus-visible:text-white focus-visible:ring-2 focus-visible:ring-[#a974ff] focus-visible:ring-offset-black"
-                >
-                  {isLoggedIn ? workspaceLabel : "Client Hub"}
-                </Link>
-              </li>
-              {isLoggedIn && (
-                <li>
-                  <Link
-                    href="/messages"
-                    prefetch={false}
-                    className="hover:text-white/70 transition-colors focus-visible:text-white focus-visible:ring-2 focus-visible:ring-[#a974ff] focus-visible:ring-offset-black"
-                  >
-                    Messages
-                  </Link>
-                </li>
-              )}
 
               {/* Right Auth / Account actions */}
               <li className="ml-auto flex items-center gap-5">
@@ -251,39 +231,40 @@ export function Navbar({ transparentOnTop = false }: { transparentOnTop?: boolea
                       onClick={() => setAccountOpen((v) => !v)}
                       aria-expanded={accountOpen}
                       aria-haspopup="menu"
-                      className="inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-white/[0.04] hover:bg-white/[0.08] pl-1.5 pr-3 py-1.5 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a974ff]"
+                      className="inline-flex items-center gap-2.5 rounded-full border border-white/[0.14] bg-black/35 hover:bg-white/[0.08] hover:border-white/[0.24] backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] pl-1.5 pr-3 py-1.5 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a974ff]"
                     >
-                      <span className="w-7 h-7 rounded-full bg-[#a974ff] text-black text-[11px] font-black flex items-center justify-center shrink-0">
+                      <span className="w-7 h-7 rounded-full bg-white text-black text-[11px] font-black flex items-center justify-center shrink-0">
                         {initialsForName(user.fullName)}
                       </span>
                       <span className="text-sm font-medium text-white max-w-[120px] truncate">{firstName}</span>
-                      <ChevronDown className={`w-3.5 h-3.5 text-white/60 transition-transform ${accountOpen ? "rotate-180" : ""}`} />
+                      <ChevronDown className={`w-3.5 h-3.5 text-white/55 transition-transform duration-200 ${accountOpen ? "rotate-180 text-white" : ""}`} />
                     </button>
 
                     {accountOpen && (
                       <div
                         role="menu"
-                        className="absolute right-0 mt-2 w-60 rounded-2xl border border-[#262626] bg-[#0d0d0d] shadow-2xl shadow-black/80 p-2 z-50"
+                        className="absolute right-0 mt-2.5 w-64 rounded-2xl border border-white/[0.11] bg-black/35 backdrop-blur-2xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_28px_70px_-16px_rgba(0,0,0,0.92)] p-1.5 z-50"
                       >
-                        <div className="px-3 py-2.5 border-b border-[#1f1f1f] mb-1">
+                        <div className="px-3 py-3 border-b border-white/[0.08] mb-1">
                           <div className="flex items-center justify-between gap-2">
-                            <p className="text-sm font-semibold text-white truncate">{user.fullName}</p>
+                            <p className="text-[13px] font-semibold text-white truncate">{user.fullName}</p>
                             {user.role && (
-                              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#1b1340] border border-[#a974ff]/30 text-[#c7a3ff] shrink-0">
+                              <span className="inline-flex items-center gap-1 text-[9px] font-semibold uppercase tracking-[0.14em] px-2 py-0.5 rounded-full border border-white/[0.14] bg-white/[0.04] text-white/75 shrink-0">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#a974ff]" aria-hidden="true" />
                                 {user.role}
                               </span>
                             )}
                           </div>
-                          <p className="text-xs text-[#737373] truncate mt-0.5">{user.email}</p>
+                          <p className="text-[11px] text-white/45 truncate mt-0.5">{user.email}</p>
                         </div>
                         <Link
                           href={workspaceHref}
                           prefetch={false}
                           role="menuitem"
                           onClick={() => setAccountOpen(false)}
-                          className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-[#d4d4d4] hover:bg-white/[0.06] hover:text-white transition"
+                          className="group flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-medium text-white/80 hover:bg-white/[0.08] hover:text-white transition"
                         >
-                          <LayoutDashboard className="w-4 h-4 text-[#a974ff]" />
+                          <LayoutDashboard className="w-4 h-4 text-white/45 group-hover:text-white transition" />
                           {workspaceLabel}
                         </Link>
                         {user.role === "creator" && (
@@ -292,9 +273,9 @@ export function Navbar({ transparentOnTop = false }: { transparentOnTop?: boolea
                             prefetch={false}
                             role="menuitem"
                             onClick={() => setAccountOpen(false)}
-                            className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-[#d4d4d4] hover:bg-white/[0.06] hover:text-white transition"
+                            className="group flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-medium text-white/80 hover:bg-white/[0.08] hover:text-white transition"
                           >
-                            <UserRound className="w-4 h-4 text-[#30f1c7]" />
+                            <UserRound className="w-4 h-4 text-white/45 group-hover:text-white transition" />
                             Studio profile
                           </Link>
                         )}
@@ -303,18 +284,18 @@ export function Navbar({ transparentOnTop = false }: { transparentOnTop?: boolea
                           prefetch={false}
                           role="menuitem"
                           onClick={() => setAccountOpen(false)}
-                          className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-[#d4d4d4] hover:bg-white/[0.06] hover:text-white transition"
+                          className="group flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-medium text-white/80 hover:bg-white/[0.08] hover:text-white transition"
                         >
-                          <MessageSquare className="w-4 h-4 text-[#30c2f2]" />
+                          <MessageSquare className="w-4 h-4 text-white/45 group-hover:text-white transition" />
                           Messages
                         </Link>
-                        <div className="my-1 border-t border-[#1f1f1f]" />
+                        <div className="my-1 border-t border-white/[0.08]" />
                         <button
                           type="button"
                           role="menuitem"
                           disabled={loggingOut}
                           onClick={() => void handleLogout()}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-[#ff9db0] hover:bg-[#ff5975]/10 transition cursor-pointer disabled:opacity-60"
+                          className="group w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-medium text-white/60 hover:bg-[#ff5975]/10 hover:text-[#ff8da1] transition cursor-pointer disabled:opacity-60"
                         >
                           {loggingOut ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogOut className="w-4 h-4" />}
                           {loggingOut ? "Signing out..." : "Log out"}
