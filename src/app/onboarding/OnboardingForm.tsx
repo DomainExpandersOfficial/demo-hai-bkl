@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useEffect } from "react";
+import { Loader2 } from "lucide-react";
 import { completeProfileAction as submitProfile, type AuthActionState } from "@/app/auth/actions";
 import type { UserRole } from "@/lib/auth";
 
@@ -16,7 +17,7 @@ export function OnboardingForm({
   role: UserRole;
   email?: string;
 }) {
-  const [state, action] = useActionState(submitProfile, INITIAL_STATE);
+  const [state, action, pending] = useActionState(submitProfile, INITIAL_STATE);
 
   useEffect(() => {
     if (state.ok && state.next) {
@@ -68,8 +69,15 @@ export function OnboardingForm({
               {state.message}
             </p>
           )}
-          <button type="submit" className="wc-btn-primary w-full py-3.5">
-            Continue
+          <button type="submit" disabled={pending} className="wc-btn-primary w-full py-3.5 disabled:opacity-60">
+            {pending ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Saving profile...
+              </>
+            ) : (
+              "Continue"
+            )}
           </button>
         </form>
       </div>

@@ -194,7 +194,7 @@ export default function HomePage() {
               <Link href="/explore" className="wc-btn-outlined w-full sm:w-auto px-7 py-3.5">
                 Browse talent
               </Link>
-              <Link href="/auth" className="wc-btn-primary w-full sm:w-auto px-7 py-3.5">
+              <Link href="/auth?mode=signup" className="wc-btn-primary w-full sm:w-auto px-7 py-3.5">
                 Get started
               </Link>
             </div>

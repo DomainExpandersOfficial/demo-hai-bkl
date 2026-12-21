@@ -20,5 +20,12 @@ export default async function AuthPage({
           : undefined;
   const message = typeof params.message === "string" ? params.message : undefined;
 
-  return <AuthForm initialMode="login" initialNext={next} notice={notice} message={message} />;
+  const initialMode =
+    params.mode === "signup"
+      ? "signup"
+      : params.mode === "forgot"
+        ? "forgot"
+        : "login";
+
+  return <AuthForm initialMode={initialMode} initialNext={next} notice={notice} message={message} />;
 }

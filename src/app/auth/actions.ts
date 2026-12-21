@@ -25,13 +25,52 @@ const CONFIG_ERROR: AuthActionState = {
     "Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to your environment.",
 };
 
-function siteUrl() {
-  const value = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+function isLocalhostUrl(value: string) {
   try {
-    return new URL(value).origin;
+    const { hostname } = new URL(value);
+    return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "0.0.0.0";
   } catch {
-    return "http://localhost:3000";
+    return true;
   }
+}
+
+function siteUrl() {
+  const configured = (process.env.NEXT_PUBLIC_SITE_URL ?? "").trim();
+  const isVercel = Boolean(process.env.VERCEL);
+
+  if (configured) {
+    try {
+      const origin = new URL(configured).origin;
+      if (!isVercel || !isLocalhostUrl(origin)) return origin;
+    } catch {
+      // Ignore malformed env value and fall through to platform origin.
+    }
+  }
+
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  }
+  if (process.env.VERCEL_URL) {
+    return `https://${process.env.VERCEL_URL}`;
+  }
+  return "http://localhost:3000";
+}
+
+function formatAuthError(message: string) {
+  const lower = message.toLowerCase();
+  if (lower.includes("invalid login credentials")) {
+    return "Incorrect email or password. Double-check your details or reset your password.";
+  }
+  if (lower.includes("email not confirmed")) {
+    return "Please verify your email address from the link in your inbox before signing in.";
+  }
+  if (lower.includes("user already registered")) {
+    return "An account with this email already exists. Try signing in instead.";
+  }
+  if (lower.includes("rate limit") || lower.includes("too many requests")) {
+    return "Too many attempts right now. Please wait a minute and try again.";
+  }
+  return message;
 }
 
 function fail(message: string): AuthActionState {
@@ -70,7 +109,7 @@ export async function signUpAction(
     },
   });
 
-  if (error) return fail(error.message);
+  if (error) return fail(formatAuthError(error.message));
 
   // Email confirmation disabled: Supabase returns a session immediately.
   if (data.session) {
@@ -105,7 +144,7 @@ export async function signInAction(
   const supabase = await createServerSupabaseClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
 
-  if (error) return fail(error.message);
+  if (error) return fail(formatAuthError(error.message));
 
   const {
     data: { user },
@@ -161,7 +200,7 @@ export async function requestPasswordResetAction(
     redirectTo: `${siteUrl()}/auth/callback?next=${encodeURIComponent("/auth/reset-password")}`,
   });
 
-  if (error) return fail(error.message);
+  if (error) return fail(formatAuthError(error.message));
 
   return {
     ok: true,
@@ -189,7 +228,7 @@ export async function updatePasswordAction(
   if (!user) return fail("Your reset session expired. Request a new reset link.");
 
   const { error } = await supabase.auth.updateUser({ password });
-  if (error) return fail(error.message);
+  if (error) return fail(formatAuthError(error.message));
 
   revalidatePath("/", "layout");
 

@@ -227,7 +227,7 @@ export function Navbar({ transparentOnTop = false }: { transparentOnTop?: boolea
                     >
                       Login
                     </Link>
-                    <Link href="/auth" className="wc-btn-primary">
+                    <Link href="/auth?mode=signup" className="wc-btn-primary">
                       Get Started
                     </Link>
                   </>
@@ -350,7 +350,7 @@ export function Navbar({ transparentOnTop = false }: { transparentOnTop?: boolea
                   Log In
                 </Link>
                 <Link
-                  href="/auth"
+                  href="/auth?mode=signup"
                   onClick={() => setMobileOpen(false)}
                   className="wc-btn-primary"
                 >
