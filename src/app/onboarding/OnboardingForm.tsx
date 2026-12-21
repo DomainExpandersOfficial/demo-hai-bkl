@@ -12,10 +12,12 @@ export function OnboardingForm({
   next,
   role,
   email,
+  defaultName = "",
 }: {
   next: string;
   role: UserRole;
   email?: string;
+  defaultName?: string;
 }) {
   const [state, action, pending] = useActionState(submitProfile, INITIAL_STATE);
 
@@ -59,6 +61,9 @@ export function OnboardingForm({
               id="onboarding-name"
               name="fullName"
               required
+              minLength={2}
+              maxLength={80}
+              defaultValue={defaultName}
               autoComplete="name"
               placeholder="Your name"
               className="w-full px-4 py-3 rounded-xl bg-[#161616] border border-[#262626] text-sm text-white placeholder:text-[#666666] focus:outline-none focus:border-white/60"
@@ -78,6 +83,12 @@ export function OnboardingForm({
             ) : (
               "Continue"
             )}
+          </button>
+        </form>
+
+        <form action="/auth/sign-out" method="POST" className="text-center">
+          <button type="submit" className="text-xs text-[#7a7a7a] hover:text-white transition cursor-pointer">
+            Use a different account (Sign out)
           </button>
         </form>
       </div>

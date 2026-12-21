@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, ChevronDown, Menu, X } from "lucide-react";
+import { ArrowRight, ChevronDown, LayoutDashboard, Loader2, LogOut, Menu, MessageSquare, UserRound, X } from "lucide-react";
 import { useAuth } from "@/components/AuthContext";
+import { dashboardForRole } from "@/lib/auth";
+import { initialsForName } from "@/lib/media";
 
 const BRAND_CARDS = [
   {
@@ -32,10 +34,24 @@ const BRAND_CARDS = [
 export function Navbar({ transparentOnTop = false }: { transparentOnTop?: boolean }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [mobileAccordionOpen, setMobileAccordionOpen] = useState(false);
   const [scrollOpacity, setScrollOpacity] = useState(transparentOnTop ? 0 : 1);
   const dropdownRef = useRef<HTMLLIElement>(null);
-  const { isLoggedIn, logout } = useAuth();
+  const accountRef = useRef<HTMLDivElement>(null);
+  const { user, isLoggedIn, loading, logout } = useAuth();
+
+  const workspaceHref = user?.role ? dashboardForRole(user.role) : "/onboarding";
+  const workspaceLabel = user?.role === "creator" ? "Creator Studio" : "Client Hub";
+  const firstName = (user?.fullName || "Account").trim().split(/\s+/)[0] || "Account";
+
+  async function handleLogout() {
+    setLoggingOut(true);
+    setAccountOpen(false);
+    setMobileOpen(false);
+    await logout();
+  }
 
   useEffect(() => {
     if (!transparentOnTop) {
@@ -62,12 +78,16 @@ export function Navbar({ transparentOnTop = false }: { transparentOnTop?: boolea
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setDropdownOpen(false);
+        setAccountOpen(false);
         setMobileOpen(false);
       }
     };
     const onPointerDown = (e: PointerEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
         setDropdownOpen(false);
+      }
+      if (accountRef.current && !accountRef.current.contains(e.target as Node)) {
+        setAccountOpen(false);
       }
     };
     const mq = window.matchMedia("(max-width: 1024px)");
@@ -201,24 +221,107 @@ export function Navbar({ transparentOnTop = false }: { transparentOnTop?: boolea
               </li>
               <li>
                 <Link
-                  href="/dashboard/client"
+                  href={isLoggedIn ? workspaceHref : "/dashboard/client"}
                   prefetch={false}
                   className="hover:text-white/70 transition-colors focus-visible:text-white focus-visible:ring-2 focus-visible:ring-[#a974ff] focus-visible:ring-offset-black"
                 >
-                  Client Hub
+                  {isLoggedIn ? workspaceLabel : "Client Hub"}
                 </Link>
               </li>
-
-              {/* Right Auth / Wallet actions */}
-              <li className="ml-auto flex items-center gap-5">
-                {isLoggedIn ? (
-                  <button
-                    type="button"
-                    onClick={() => void logout()}
-                    className="text-[15px] font-medium text-white/80 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-black"
+              {isLoggedIn && (
+                <li>
+                  <Link
+                    href="/messages"
+                    prefetch={false}
+                    className="hover:text-white/70 transition-colors focus-visible:text-white focus-visible:ring-2 focus-visible:ring-[#a974ff] focus-visible:ring-offset-black"
                   >
-                    Log out
-                  </button>
+                    Messages
+                  </Link>
+                </li>
+              )}
+
+              {/* Right Auth / Account actions */}
+              <li className="ml-auto flex items-center gap-5">
+                {loading ? (
+                  <span className="h-9 w-24 rounded-full bg-white/5 animate-pulse" aria-hidden="true" />
+                ) : isLoggedIn && user ? (
+                  <div ref={accountRef} className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setAccountOpen((v) => !v)}
+                      aria-expanded={accountOpen}
+                      aria-haspopup="menu"
+                      className="inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-white/[0.04] hover:bg-white/[0.08] pl-1.5 pr-3 py-1.5 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a974ff]"
+                    >
+                      <span className="w-7 h-7 rounded-full bg-[#a974ff] text-black text-[11px] font-black flex items-center justify-center shrink-0">
+                        {initialsForName(user.fullName)}
+                      </span>
+                      <span className="text-sm font-medium text-white max-w-[120px] truncate">{firstName}</span>
+                      <ChevronDown className={`w-3.5 h-3.5 text-white/60 transition-transform ${accountOpen ? "rotate-180" : ""}`} />
+                    </button>
+
+                    {accountOpen && (
+                      <div
+                        role="menu"
+                        className="absolute right-0 mt-2 w-60 rounded-2xl border border-[#262626] bg-[#0d0d0d] shadow-2xl shadow-black/80 p-2 z-50"
+                      >
+                        <div className="px-3 py-2.5 border-b border-[#1f1f1f] mb-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-sm font-semibold text-white truncate">{user.fullName}</p>
+                            {user.role && (
+                              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#1b1340] border border-[#a974ff]/30 text-[#c7a3ff] shrink-0">
+                                {user.role}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-[#737373] truncate mt-0.5">{user.email}</p>
+                        </div>
+                        <Link
+                          href={workspaceHref}
+                          prefetch={false}
+                          role="menuitem"
+                          onClick={() => setAccountOpen(false)}
+                          className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-[#d4d4d4] hover:bg-white/[0.06] hover:text-white transition"
+                        >
+                          <LayoutDashboard className="w-4 h-4 text-[#a974ff]" />
+                          {workspaceLabel}
+                        </Link>
+                        {user.role === "creator" && (
+                          <Link
+                            href="/dashboard/freelancer/profile"
+                            prefetch={false}
+                            role="menuitem"
+                            onClick={() => setAccountOpen(false)}
+                            className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-[#d4d4d4] hover:bg-white/[0.06] hover:text-white transition"
+                          >
+                            <UserRound className="w-4 h-4 text-[#30f1c7]" />
+                            Studio profile
+                          </Link>
+                        )}
+                        <Link
+                          href="/messages"
+                          prefetch={false}
+                          role="menuitem"
+                          onClick={() => setAccountOpen(false)}
+                          className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-[#d4d4d4] hover:bg-white/[0.06] hover:text-white transition"
+                        >
+                          <MessageSquare className="w-4 h-4 text-[#30c2f2]" />
+                          Messages
+                        </Link>
+                        <div className="my-1 border-t border-[#1f1f1f]" />
+                        <button
+                          type="button"
+                          role="menuitem"
+                          disabled={loggingOut}
+                          onClick={() => void handleLogout()}
+                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-[#ff9db0] hover:bg-[#ff5975]/10 transition cursor-pointer disabled:opacity-60"
+                        >
+                          {loggingOut ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogOut className="w-4 h-4" />}
+                          {loggingOut ? "Signing out..." : "Log out"}
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 ) : (
                   <>
                     <Link
@@ -305,43 +408,80 @@ export function Navbar({ transparentOnTop = false }: { transparentOnTop?: boolea
                   </ul>
                 )}
               </li>
-              <li>
-                <Link
-                  href="/dashboard/client"
-                  prefetch={false}
-                  onClick={() => setMobileOpen(false)}
-                  className="block py-5 text-2xl font-bold text-white"
-                >
-                  Client Hub
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/dashboard/freelancer"
-                  prefetch={false}
-                  onClick={() => setMobileOpen(false)}
-                  className="block py-5 text-2xl font-bold text-white"
-                >
-                  Crew Hub
-                </Link>
-              </li>
+              {isLoggedIn && user ? (
+                <li>
+                  <Link
+                    href={workspaceHref}
+                    prefetch={false}
+                    onClick={() => setMobileOpen(false)}
+                    className="block py-5 text-2xl font-bold text-white"
+                  >
+                    {workspaceLabel}
+                  </Link>
+                </li>
+              ) : (
+                <>
+                  <li>
+                    <Link
+                      href="/dashboard/client"
+                      prefetch={false}
+                      onClick={() => setMobileOpen(false)}
+                      className="block py-5 text-2xl font-bold text-white"
+                    >
+                      Client Hub
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href="/dashboard/freelancer"
+                      prefetch={false}
+                      onClick={() => setMobileOpen(false)}
+                      className="block py-5 text-2xl font-bold text-white"
+                    >
+                      Crew Hub
+                    </Link>
+                  </li>
+                </>
+              )}
+              {isLoggedIn && (
+                <li>
+                  <Link
+                    href="/messages"
+                    prefetch={false}
+                    onClick={() => setMobileOpen(false)}
+                    className="block py-5 text-2xl font-bold text-white"
+                  >
+                    Messages
+                  </Link>
+                </li>
+              )}
             </ul>
           </nav>
 
-          <div className="px-5 py-8 flex items-center justify-center gap-6">
-            {isLoggedIn ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileOpen(false);
-                  void logout();
-                }}
-                className="wc-btn-outlined"
-              >
-                Log out
-              </button>
+          <div className="px-5 py-8 space-y-4">
+            {isLoggedIn && user ? (
+              <div className="space-y-4">
+                <div className="flex items-center gap-3 rounded-2xl border border-[#262626] bg-[#0f0f0f] p-3.5">
+                  <span className="w-10 h-10 rounded-full bg-[#a974ff] text-black text-xs font-black flex items-center justify-center shrink-0">
+                    {initialsForName(user.fullName)}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-white truncate">{user.fullName}</p>
+                    <p className="text-xs text-[#808080] truncate">{user.email}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={loggingOut}
+                  onClick={() => void handleLogout()}
+                  className="wc-btn-outlined w-full disabled:opacity-60"
+                >
+                  {loggingOut ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogOut className="w-4 h-4" />}
+                  {loggingOut ? "Signing out..." : "Log out"}
+                </button>
+              </div>
             ) : (
-              <>
+              <div className="flex items-center justify-center gap-6">
                 <Link
                   href="/auth"
                   onClick={() => setMobileOpen(false)}
@@ -356,7 +496,7 @@ export function Navbar({ transparentOnTop = false }: { transparentOnTop?: boolea
                 >
                   Get Started
                 </Link>
-              </>
+              </div>
             )}
           </div>
         </aside>

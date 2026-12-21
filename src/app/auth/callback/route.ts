@@ -12,29 +12,41 @@ export async function GET(request: NextRequest) {
   const requestedNext = safeNextPath(url.searchParams.get("next"));
   const errorDescription = url.searchParams.get("error_description");
 
+  const isRecovery = type === "recovery" || requestedNext === "/auth/reset-password";
+
   if (!isServerSupabaseConfigured()) {
     return NextResponse.redirect(new URL("/auth?verify=1", request.url));
   }
 
   if (!code && !tokenHash) {
-    return NextResponse.redirect(
-      new URL(`/auth?verify=1&message=${encodeURIComponent(errorDescription ?? "Invalid auth link.")}`, request.url)
-    );
+    const dest = isRecovery
+      ? `/auth?mode=forgot&message=${encodeURIComponent(errorDescription ?? "Invalid or expired reset link. Request a new one.")}`
+      : `/auth?verify=1&message=${encodeURIComponent(errorDescription ?? "Invalid or expired verification link.")}`;
+    return NextResponse.redirect(new URL(dest, request.url));
   }
 
   const supabase = await createServerSupabaseClient();
+  const otpType =
+    type === "recovery"
+      ? "recovery"
+      : type === "magiclink"
+        ? "magiclink"
+        : type === "signup"
+          ? "signup"
+          : "email";
 
   const verifyResult = tokenHash
     ? await supabase.auth.verifyOtp({
         token_hash: tokenHash,
-        type: type === "recovery" ? "recovery" : type === "magiclink" ? "magiclink" : "email",
+        type: otpType,
       })
     : await supabase.auth.exchangeCodeForSession(code!);
 
   if (verifyResult.error) {
-    return NextResponse.redirect(
-      new URL(`/auth?verify=1&message=${encodeURIComponent(verifyResult.error.message)}`, request.url)
-    );
+    const dest = isRecovery
+      ? `/auth?mode=forgot&message=${encodeURIComponent(verifyResult.error.message)}`
+      : `/auth?verify=1&message=${encodeURIComponent(verifyResult.error.message)}`;
+    return NextResponse.redirect(new URL(dest, request.url));
   }
 
   const user = verifyResult.data.user;
@@ -47,7 +59,7 @@ export async function GET(request: NextRequest) {
       .eq("id", user.id)
       .maybeSingle();
 
-    if (type === "recovery" || requestedNext === "/auth/reset-password") {
+    if (isRecovery) {
       destination = "/auth/reset-password?reset=1";
     } else if (!profile || !isUserRole(profile.role)) {
       destination = withNext("/onboarding", requestedNext);

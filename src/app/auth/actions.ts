@@ -17,6 +17,7 @@ export interface AuthActionState {
   message: string;
   next?: string;
   verification?: boolean;
+  needsVerification?: boolean;
 }
 
 const CONFIG_ERROR: AuthActionState = {
@@ -94,7 +95,8 @@ export async function signUpAction(
   const role = readRole(formData.get("role"));
   const next = safeNextForRole(formData.get("next"), role);
 
-  if (!fullName) return fail("Please enter your full name.");
+  if (!fullName || fullName.length < 2) return fail("Please enter your full name (at least 2 characters).");
+  if (fullName.length > 80) return fail("Full name must be 80 characters or fewer.");
   if (!/^\S+@\S+\.\S+$/.test(email)) return fail("Enter a valid email address.");
   if (password.length < 6) return fail("Password must be at least 6 characters.");
   if (password !== confirmPassword) return fail("Passwords do not match.");
@@ -154,7 +156,11 @@ export async function signInAction(
 
   if (!user.email_confirmed_at) {
     await supabase.auth.signOut();
-    return fail("Please verify your email before signing in.");
+    return {
+      ok: false,
+      needsVerification: true,
+      message: "Please verify your email before signing in. You can resend the link below.",
+    };
   }
 
   const { data: profile } = await supabase
@@ -184,6 +190,33 @@ export async function signOutAction(): Promise<AuthActionState> {
   revalidatePath("/", "layout");
 
   return { ok: true, message: "Signed out.", next: "/" };
+}
+
+export async function resendVerificationAction(
+  _previous: AuthActionState,
+  formData: FormData
+): Promise<AuthActionState> {
+  if (!isServerSupabaseConfigured()) return CONFIG_ERROR;
+
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const wantedNext = safeNextPath(formData.get("next"));
+  if (!/^\S+@\S+\.\S+$/.test(email)) return fail("Enter a valid email address first.");
+
+  const supabase = await createServerSupabaseClient();
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email,
+    options: {
+      emailRedirectTo: `${siteUrl()}/auth/callback${wantedNext ? `?next=${encodeURIComponent(wantedNext)}` : ""}`,
+    },
+  });
+
+  if (error) return fail(formatAuthError(error.message));
+
+  return {
+    ok: true,
+    message: "Verification email sent. Check your inbox and spam folder.",
+  };
 }
 
 export async function requestPasswordResetAction(
@@ -230,12 +263,14 @@ export async function updatePasswordAction(
   const { error } = await supabase.auth.updateUser({ password });
   if (error) return fail(formatAuthError(error.message));
 
+  // Sign out the recovery session so the user re-authenticates cleanly with the new password.
+  await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
   revalidatePath("/", "layout");
 
   return {
     ok: true,
     message: "Password updated. You can now sign in.",
-    next: "/auth",
+    next: "/auth?reset=1",
   };
 }
 
@@ -261,7 +296,8 @@ export async function completeProfileAction(
   }
 
   const fullName = String(formData.get("fullName") ?? "").trim();
-  if (!fullName) return fail("Please enter your full name.");
+  if (!fullName || fullName.length < 2) return fail("Please enter your full name (at least 2 characters).");
+  if (fullName.length > 80) return fail("Full name must be 80 characters or fewer.");
 
   const supabase = await createServerSupabaseClient();
   const role = sessionUser.signupRole;

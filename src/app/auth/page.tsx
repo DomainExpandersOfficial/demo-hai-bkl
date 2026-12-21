@@ -1,5 +1,7 @@
+import { redirect } from "next/navigation";
 import { AuthForm } from "./AuthForm";
-import { safeNextPath } from "@/lib/auth";
+import { dashboardForRole, safeNextForRole, safeNextPath, withNext } from "@/lib/auth";
+import { getCurrentUserProfile } from "@/lib/auth-server";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +12,13 @@ export default async function AuthPage({
 }) {
   const params = await searchParams;
   const next = safeNextPath(params.next);
+
+  const user = await getCurrentUserProfile();
+  if (user && user.emailVerified) {
+    if (!user.role) redirect(withNext("/onboarding", next));
+    redirect(safeNextForRole(next, user.role) || dashboardForRole(user.role));
+  }
+
   const notice =
     params.session === "expired"
       ? "Your session expired. Please sign in again."

@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import {
   requestPasswordResetAction as submitForgotPassword,
+  resendVerificationAction as submitResendVerification,
   signInAction as submitSignIn,
   signUpAction as submitSignUp,
   updatePasswordAction as submitResetPassword,
@@ -101,8 +102,22 @@ export function AuthForm({
   const [signInState, signInAction, signInPending] = useActionState(submitSignIn, INITIAL_STATE);
   const [forgotState, forgotAction, forgotPending] = useActionState(submitForgotPassword, INITIAL_STATE);
   const [resetState, resetAction, resetPending] = useActionState(submitResetPassword, INITIAL_STATE);
+  const [resendState, resendAction, resendPending] = useActionState(submitResendVerification, INITIAL_STATE);
+  const [cooldown, setCooldown] = useState(0);
 
-  const pending = signUpPending || signInPending || forgotPending || resetPending;
+  useEffect(() => {
+    if (resendState.ok && resendState.message) {
+      setCooldown(60);
+    }
+  }, [resendState]);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = window.setTimeout(() => setCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [cooldown]);
+
+  const pending = signUpPending || signInPending || forgotPending || resetPending || resendPending;
 
   const activeState =
     mode === "signup"
@@ -261,15 +276,49 @@ export function AuthForm({
                 </p>
               </div>
               <p className="text-xs text-[#6e6e6e]">
-                Didn&apos;t see it? Check spam or promotions, then sign in once verified.
+                Didn&apos;t see it? Check spam or promotions, or resend the link below.
               </p>
-              <button
-                type="button"
-                onClick={() => switchMode("login")}
-                className="wc-btn-primary w-full py-3.5"
-              >
-                Back to sign in
-              </button>
+              {resendState.message && (
+                <p
+                  role={resendState.ok ? "status" : "alert"}
+                  className={`text-xs rounded-xl border px-3 py-2 ${
+                    resendState.ok
+                      ? "border-[#30f1c7]/30 bg-[#30f1c7]/10 text-[#baffed]"
+                      : "border-[#ff5975]/30 bg-[#ff5975]/10 text-[#ffc2cd]"
+                  }`}
+                >
+                  {resendState.message}
+                </p>
+              )}
+              <div className="space-y-2.5">
+                <form action={resendAction}>
+                  <input type="hidden" name="email" value={email} />
+                  <input type="hidden" name="next" value={initialNext} />
+                  <button
+                    type="submit"
+                    disabled={resendPending || cooldown > 0 || !email}
+                    className="wc-btn-outlined w-full py-3 disabled:opacity-55 disabled:cursor-not-allowed"
+                  >
+                    {resendPending ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Sending...
+                      </>
+                    ) : cooldown > 0 ? (
+                      `Resend available in ${cooldown}s`
+                    ) : (
+                      "Resend verification email"
+                    )}
+                  </button>
+                </form>
+                <button
+                  type="button"
+                  onClick={() => switchMode("login")}
+                  className="wc-btn-primary w-full py-3.5"
+                >
+                  Back to sign in
+                </button>
+              </div>
             </div>
           ) : (
             <>
@@ -468,6 +517,7 @@ export function AuthForm({
                 )}
 
                 {mode === "login" && (
+                  <div className="space-y-4">
                   <form action={signInAction} className="space-y-4">
                     <input type="hidden" name="next" value={initialNext} />
                     <div>
@@ -523,6 +573,32 @@ export function AuthForm({
                       )}
                     </button>
                   </form>
+                  {signInState.needsVerification && (
+                    <form action={resendAction} className="pt-2 border-t border-[#1f1f1f] space-y-2">
+                      <input type="hidden" name="email" value={email} />
+                      <input type="hidden" name="next" value={initialNext} />
+                      {resendState.message && (
+                        <p
+                          role={resendState.ok ? "status" : "alert"}
+                          className={`text-xs ${resendState.ok ? "text-[#baffed]" : "text-[#ffc2cd]"}`}
+                        >
+                          {resendState.message}
+                        </p>
+                      )}
+                      <button
+                        type="submit"
+                        disabled={resendPending || cooldown > 0 || !email}
+                        className="w-full text-xs font-semibold text-[#a974ff] hover:text-white transition cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed"
+                      >
+                        {resendPending
+                          ? "Sending verification link..."
+                          : cooldown > 0
+                            ? `Resend available in ${cooldown}s`
+                            : "Resend verification email"}
+                      </button>
+                    </form>
+                  )}
+                  </div>
                 )}
 
                 {mode === "forgot" && (
