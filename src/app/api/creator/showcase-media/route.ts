@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { requireApiRole, requireApiSupabase } from "@/lib/api-auth";
 import { isUuid, readJsonObject, readText } from "@/lib/creator-validation";
@@ -53,6 +54,7 @@ export async function POST(request: Request) {
     .maybeSingle();
 
   if (error) return badRequest(error.message);
+  revalidatePath("/", "layout");
   return NextResponse.json({ media: data }, { status: 201 });
 }
 
@@ -89,5 +91,6 @@ export async function DELETE(request: Request) {
   if (media.storage_path) {
     await supabase.storage.from("showcase-media").remove([media.storage_path]).catch(() => undefined);
   }
+  revalidatePath("/", "layout");
   return NextResponse.json({ ok: true }, { status: 200 });
 }

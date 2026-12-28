@@ -5,6 +5,8 @@ export interface ServiceItem {
   freelancerId: string;
   freelancerName: string;
   freelancerAvatar: string;
+  freelancerAvatarUrl?: string;
+  freelancerSkills?: string[];
   freelancerBadge: string;
   rating: number;
   reviewCount: number;
@@ -14,6 +16,7 @@ export interface ServiceItem {
   previewVideo?: string;
   description: string;
   includes: string[];
+  createdAt?: string;
 }
 
 export interface Freelancer {

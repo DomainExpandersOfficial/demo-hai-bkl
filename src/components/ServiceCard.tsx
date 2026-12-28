@@ -1,119 +1,137 @@
 "use client";
 
 import Link from "next/link";
-import { Star, Clock, Aperture, ArrowUpRight, CheckCircle2 } from "lucide-react";
+import { ArrowUpRight, Star } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ServiceItem } from "@/types";
 import { toWebPUrl } from "@/lib/media";
 import { detectCountryFromBrowser, formatMoneyFromUsd } from "@/lib/format";
 
-/** Maps a service category to a short production tag + icon color */
-const CATEGORY_TAG: Record<string, { label: string; color: string }> = {
-  "Reel Editing": { label: "REEL", color: "#a974ff" },
-  "Video Recording": { label: "4K SHOOT", color: "#30f1c7" },
-  "Photo Editing": { label: "RETOUCH", color: "#30c2f2" },
-  "YouTube Editing": { label: "LONG-FORM", color: "#ff5975" },
-  "Color Grading": { label: "GRADE", color: "#a974ff" },
-  "Wedding & Event": { label: "EVENT", color: "#ff5975" },
-};
+export function ServiceCard({
+  service,
+  countryCode: countryCodeProp,
+}: {
+  service: ServiceItem;
+  countryCode?: string;
+}) {
+  const [detectedCountry, setDetectedCountry] = useState("US");
+  const [brokenImage, setBrokenImage] = useState("");
+  const [brokenAvatar, setBrokenAvatar] = useState("");
 
-export function ServiceCard({ service }: { service: ServiceItem }) {
-  const tag = CATEGORY_TAG[service.category] ?? {
-    label: "STUDIO",
-    color: "#a974ff",
-  };
-  const isTopRated = (service.freelancerBadge ?? "").toLowerCase().includes("top");
-  const [countryCode, setCountryCode] = useState("US");
-  useEffect(() => { setCountryCode(detectCountryFromBrowser()); }, []);
-  const priceLabel = formatMoneyFromUsd(service.price, { countryCode, maximumFractionDigits: 0 });
+  useEffect(() => {
+    if (!countryCodeProp) {
+      setDetectedCountry(detectCountryFromBrowser());
+    }
+  }, [countryCodeProp]);
+
+  const countryCode = countryCodeProp || detectedCountry;
+  const priceLabel = formatMoneyFromUsd(service.price, {
+    countryCode,
+    maximumFractionDigits: 0,
+  });
+
   const ratingNum = Number(service.rating);
-  const ratingLabel = Number.isFinite(ratingNum) ? ratingNum.toFixed(1) : "0.0";
+  const reviewCount = Number(service.reviewCount ?? 0);
+  const hasRealRating = reviewCount > 0 && Number.isFinite(ratingNum) && ratingNum > 0;
   const imageSrc = toWebPUrl(service.image);
+  const avatarSrc = service.freelancerAvatarUrl ? toWebPUrl(service.freelancerAvatarUrl) : "";
 
   return (
-    <Link
-      href={`/services/${service.id}`}
-      className="wc-service-card group relative bg-[#0f0f0f] rounded-2xl border border-[#262626] hover:border-white/40 transition-all duration-300 flex flex-col overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a974ff] focus-visible:ring-offset-2 focus-visible:ring-offset-black"
-    >
-      {/* Production image with camera-aperture watermark */}
-      <div className="relative h-56 overflow-hidden bg-[#080808]">
-        {imageSrc ? (
+    <article className="wc-service-card group relative flex flex-col h-full min-w-0 rounded-2xl bg-[#0e0e0f] border border-white/[0.08] overflow-hidden transition-all duration-300 ease-out hover:-translate-y-1 hover:border-white/[0.2] hover:shadow-[0_20px_44px_-18px_rgba(0,0,0,0.95)] focus-within:border-[#a974ff]/70 focus-within:shadow-[0_20px_44px_-18px_rgba(0,0,0,0.95)]">
+      {/* Large 16:10 cover image (~60% of card height) */}
+      <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#141416] shrink-0">
+        {imageSrc && brokenImage !== imageSrc ? (
+          // eslint-disable-next-line @next/next/no-img-element
           <img
             src={imageSrc}
-            alt={service.title || "Service preview"}
+            alt={service.title || "Service cover"}
             loading="lazy"
+            decoding="async"
+            onError={() => setBrokenImage(imageSrc)}
             className="wc-card-img absolute inset-0 w-full h-full object-cover"
           />
         ) : null}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0f0f0f] via-transparent to-black/40 pointer-events-none" />
 
-        {/* Aperture watermark — camera/production identity */}
-        <Aperture
-          className="absolute top-4 right-4 w-10 h-10 text-white/15 group-hover:text-white/30 transition-colors pointer-events-none"
-          strokeWidth={1}
+        {/* Subtle bottom scrim only for clean edge separation */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/50 to-transparent"
         />
 
-        {/* Production tag */}
-        <span
-          className="absolute top-4 left-4 text-[10px] font-black tracking-[0.14em] px-2.5 py-1 rounded-md bg-black/70 backdrop-blur-md border"
-          style={{ color: tag.color, borderColor: `${tag.color}55` }}
-        >
-          {tag.label}
-        </span>
+        {/* Single minimal category pill */}
+        {service.category && (
+          <span className="pointer-events-none absolute top-3 left-3 max-w-[65%] truncate rounded-full bg-black/65 backdrop-blur-md border border-white/15 px-2.5 py-1 text-[10px] font-medium tracking-[0.06em] uppercase text-white/90">
+            {service.category}
+          </span>
+        )}
 
-        {/* Delivery time badge bottom-left of image */}
-        <span className="absolute bottom-4 left-4 inline-flex items-center gap-1.5 text-[11px] font-semibold text-white bg-black/70 backdrop-blur-md px-2.5 py-1 rounded-full">
-          <Clock className="w-3 h-3" />
-          {service.deliveryDays}-day delivery
+        {/* Subtle hover view cue — never obstructs title or price */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-black/75 backdrop-blur-md border border-white/15 px-2.5 py-1 text-[10px] font-medium text-white opacity-0 -translate-y-0.5 transition-all duration-200 ease-out group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0"
+        >
+          View
+          <ArrowUpRight className="w-3 h-3" />
         </span>
       </div>
 
-      {/* Card body */}
-      <div className="p-5 flex-1 flex flex-col gap-3">
-        {/* Creator row */}
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="w-7 h-7 rounded-full bg-[#1a1a1a] border border-[#333333] text-[10px] font-black text-white flex items-center justify-center shrink-0">
-              {service.freelancerAvatar}
+      {/* Minimal card body */}
+      <div className="flex flex-1 flex-col p-4 gap-3.5 min-w-0">
+        {/* Title (max 2 lines) — stretched link makes entire card clickable without invalid nested anchors */}
+        <h3 className="text-[15px] font-semibold leading-[1.35] tracking-[-0.01em] text-white line-clamp-2 min-h-[2.7em] transition-colors duration-200 group-hover:text-[#c7a6ff]">
+          <Link
+            href={`/services/${service.id}`}
+            className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[#a974ff] focus-visible:after:rounded-2xl"
+          >
+            {service.title}
+          </Link>
+        </h3>
+
+        {/* Creator row — sits above stretched link so clicking opens creator profile directly */}
+        <div className="flex items-center min-w-0">
+          <Link
+            href={`/freelancers/${service.freelancerId}`}
+            onClick={(event) => event.stopPropagation()}
+            className="relative z-10 inline-flex items-center gap-2 min-w-0 max-w-full rounded-full pr-1.5 -ml-0.5 py-0.5 text-[#a1a1aa] hover:text-white transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a974ff]"
+          >
+            {avatarSrc && brokenAvatar !== avatarSrc ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={avatarSrc}
+                alt={service.freelancerName}
+                loading="lazy"
+                onError={() => setBrokenAvatar(avatarSrc)}
+                className="w-6 h-6 rounded-full object-cover ring-1 ring-white/15 shrink-0 bg-[#1a1a1d]"
+              />
+            ) : (
+              <span className="w-6 h-6 rounded-full bg-[#1a1a1d] ring-1 ring-white/15 text-[10px] font-semibold text-white/90 flex items-center justify-center shrink-0">
+                {service.freelancerAvatar}
+              </span>
+            )}
+            <span className="text-xs font-medium truncate">{service.freelancerName}</span>
+          </Link>
+        </div>
+
+        {/* Footer: starting price + genuine rating only */}
+        <div className="mt-auto pt-3 border-t border-white/[0.06] flex items-center justify-between gap-3">
+          <p className="text-[13px] text-[#a1a1aa] whitespace-nowrap">
+            From{" "}
+            <span className="text-[15px] font-semibold text-white tabular-nums tracking-[-0.01em]">
+              {priceLabel}
             </span>
-            <span className="text-xs font-medium text-[#b3b3b3] truncate">
-              {service.freelancerName}
-            </span>
-          </div>
-          {isTopRated && (
-            <span className="inline-flex items-center gap-1 text-[9px] font-bold text-[#30f1c7] shrink-0">
-              <CheckCircle2 className="w-3 h-3" />
-              TOP
+          </p>
+
+          {hasRealRating && (
+            <span
+              className="inline-flex items-center gap-1 text-xs font-medium text-white tabular-nums shrink-0"
+              aria-label={`Rated ${ratingNum.toFixed(1)} out of 5`}
+            >
+              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+              {ratingNum.toFixed(1)}
             </span>
           )}
         </div>
-
-        {/* Title */}
-        <h3 className="text-sm font-semibold text-white leading-snug line-clamp-2 group-hover:text-[#a974ff] transition-colors min-h-[2.6em]">
-          {service.title}
-        </h3>
-
-        {/* Rating + price footer */}
-        <div className="pt-3 border-t border-[#262626] flex items-end justify-between gap-2 mt-auto">
-          <div className="flex flex-col gap-1">
-            <span className="inline-flex items-center gap-1 text-xs font-bold text-white">
-              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-              {ratingLabel}
-              <span className="font-normal text-[#808080]">({service.reviewCount ?? 0})</span>
-            </span>
-            <span className="text-[10px] text-[#8c8c8c]">{service.category}</span>
-          </div>
-          <div className="text-right">
-            <span className="text-[10px] text-[#8c8c8c] block">From</span>
-            <span className="text-lg font-black text-white">{priceLabel}</span>
-          </div>
-        </div>
       </div>
-
-      {/* Hover arrow indicator */}
-      <span className="absolute bottom-5 right-5 w-8 h-8 rounded-full bg-white text-black flex items-center justify-center opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300">
-        <ArrowUpRight className="w-4 h-4" />
-      </span>
-    </Link>
+    </article>
   );
 }

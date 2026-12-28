@@ -17,10 +17,10 @@ const FOOTER_COLUMNS = [
   {
     title: "Specialties",
     links: [
-      { label: "Reel Editing", href: "/explore" },
-      { label: "4K Video Recording", href: "/explore" },
-      { label: "Photo Retouching", href: "/explore" },
-      { label: "Color Grading", href: "/explore" },
+      { label: "Reel Editing", href: "/explore?category=Reel+Editing" },
+      { label: "4K Video Recording", href: "/explore?category=Video+Recording" },
+      { label: "Photo Retouching", href: "/explore?category=Photo+Editing" },
+      { label: "Color Grading", href: "/explore?category=Color+Grading" },
     ],
   },
   {

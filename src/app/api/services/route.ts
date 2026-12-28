@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { requireApiRole, requireApiSupabase } from "@/lib/api-auth";
 import {
@@ -60,6 +61,7 @@ export async function POST(request: Request) {
     .maybeSingle();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  revalidatePath("/", "layout");
   return NextResponse.json({ id: data?.id ?? null }, { status: 201 });
 }
 
@@ -79,5 +81,6 @@ export async function DELETE(request: Request) {
     .eq("creator_id", guard.profile.id);
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  revalidatePath("/", "layout");
   return NextResponse.json({ ok: true }, { status: 200 });
 }

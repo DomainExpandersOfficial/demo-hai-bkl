@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   MapPin,
   Search,
@@ -13,13 +13,16 @@ import {
   Image as ImageIcon,
   Play,
   ArrowUpRight,
+  ArrowUpDown,
 } from "lucide-react";
 import Link from "next/link";
 import { ServiceCard } from "@/components/ServiceCard";
 import { CREATOR_CATEGORIES, type Freelancer, type ServiceItem } from "@/types";
 import type { ShowcaseRecord } from "@/types/creator";
 import { detectCountryFromBrowser, formatMoneyFromUsd } from "@/lib/format";
-import { initialsForName } from "@/lib/media";
+import { initialsForName, toWebPUrl } from "@/lib/media";
+
+type ServiceSort = "newest" | "price_asc" | "price_desc" | "rating";
 
 export function ExploreClient({
   initialServices,
@@ -32,9 +35,19 @@ export function ExploreClient({
   initialCreators: Freelancer[];
   initialView: "services" | "showcase" | "creators";
 }) {
+  const priceCeiling = useMemo(
+    () =>
+      Math.max(
+        2000,
+        ...initialServices.map((s) => Math.ceil((Number(s.price) || 0) / 50) * 50)
+      ),
+    [initialServices]
+  );
+
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
-  const [maxPrice, setMaxPrice] = useState<number>(2000);
+  const [maxPrice, setMaxPrice] = useState<number>(priceCeiling);
   const [maxDeliveryDays, setMaxDeliveryDays] = useState<number>(30);
+  const [sortBy, setSortBy] = useState<ServiceSort>("newest");
   const [query, setQuery] = useState<string>("");
   const [showFilters, setShowFilters] = useState(false);
   const [view, setView] = useState<"services" | "showcase" | "creators">(initialView);
@@ -42,26 +55,56 @@ export function ExploreClient({
 
   useEffect(() => {
     setCountryCode(detectCountryFromBrowser());
-    const v = new URLSearchParams(window.location.search).get("view");
+    const params = new URLSearchParams(window.location.search);
+    const v = params.get("view");
     if (v === "showcase" || v === "creators" || v === "services") {
       setView(v);
+    }
+    const cat = params.get("category");
+    if (cat && (CREATOR_CATEGORIES as readonly string[]).includes(cat)) {
+      setSelectedCategory(cat);
     }
   }, []);
 
   const budgetLabel = formatMoneyFromUsd(maxPrice, { countryCode });
   const q = query.trim().toLowerCase();
 
-  const filtered = initialServices.filter((s) => {
-    const matchCat = selectedCategory === "All" || s.category === selectedCategory;
-    const matchPrice = Number(s.price ?? 0) <= maxPrice;
-    const matchDelivery = Number(s.deliveryDays ?? 0) <= maxDeliveryDays;
-    const matchQuery =
-      !q ||
-      (s.title ?? "").toLowerCase().includes(q) ||
-      (s.category ?? "").toLowerCase().includes(q) ||
-      (s.freelancerName ?? "").toLowerCase().includes(q);
-    return matchCat && matchPrice && matchQuery && matchDelivery;
-  });
+  const filtered = useMemo(() => {
+    const matches = initialServices.filter((s) => {
+      const matchCat = selectedCategory === "All" || s.category === selectedCategory;
+      const matchPrice = Number(s.price ?? 0) <= maxPrice;
+      const matchDelivery = Number(s.deliveryDays ?? 0) <= maxDeliveryDays;
+      const matchQuery =
+        !q ||
+        (s.title ?? "").toLowerCase().includes(q) ||
+        (s.category ?? "").toLowerCase().includes(q) ||
+        (s.freelancerName ?? "").toLowerCase().includes(q) ||
+        (Array.isArray(s.freelancerSkills) &&
+          s.freelancerSkills.some((sk) => sk.toLowerCase().includes(q)));
+      return matchCat && matchPrice && matchQuery && matchDelivery;
+    });
+
+    const sorted = [...matches];
+    if (sortBy === "price_asc") {
+      sorted.sort((a, b) => Number(a.price ?? 0) - Number(b.price ?? 0));
+    } else if (sortBy === "price_desc") {
+      sorted.sort((a, b) => Number(b.price ?? 0) - Number(a.price ?? 0));
+    } else if (sortBy === "rating") {
+      sorted.sort((a, b) => {
+        const ra = (a.reviewCount ?? 0) > 0 ? Number(a.rating ?? 0) : -1;
+        const rb = (b.reviewCount ?? 0) > 0 ? Number(b.rating ?? 0) : -1;
+        if (rb !== ra) return rb - ra;
+        return Number(b.reviewCount ?? 0) - Number(a.reviewCount ?? 0);
+      });
+    } else {
+      sorted.sort((a, b) => {
+        const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+        return tb - ta;
+      });
+    }
+    return sorted;
+  }, [initialServices, selectedCategory, maxPrice, maxDeliveryDays, q, sortBy]);
 
   const filteredShowcase = initialShowcasePosts.filter((post) => {
     const matchCat = selectedCategory === "All" || post.category === selectedCategory;
@@ -96,13 +139,14 @@ export function ExploreClient({
 
   const activeFilterCount =
     (selectedCategory !== "All" ? 1 : 0) +
-    (view === "services" && maxPrice !== 2000 ? 1 : 0) +
+    (view === "services" && maxPrice !== priceCeiling ? 1 : 0) +
     (view === "services" && maxDeliveryDays !== 30 ? 1 : 0);
 
   function clearFilters() {
     setSelectedCategory("All");
-    setMaxPrice(2000);
+    setMaxPrice(priceCeiling);
     setMaxDeliveryDays(30);
+    setSortBy("newest");
     setQuery("");
   }
 
@@ -148,7 +192,7 @@ export function ExploreClient({
             </div>
           </div>
 
-          <div className="inline-flex items-center gap-1 rounded-xl border border-[#262626] bg-[#0f0f0f] p-1 w-fit">
+          <div className="inline-flex items-center gap-1 rounded-xl border border-[#262626] bg-[#0f0f0f] p-1 max-w-full overflow-x-auto">
             {(
               [
                 ["services", "Services"],
@@ -160,7 +204,7 @@ export function ExploreClient({
                 key={key}
                 type="button"
                 onClick={() => setView(key)}
-                className={`px-4 py-2 rounded-lg text-sm font-semibold transition cursor-pointer ${
+                className={`px-4 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition cursor-pointer ${
                   view === key ? "bg-white text-black" : "text-[#b3b3b3] hover:text-white"
                 }`}
               >
@@ -199,10 +243,10 @@ export function ExploreClient({
                 {selectedCategory} <X className="w-3 h-3" />
               </button>
             )}
-            {view === "services" && maxPrice !== 2000 && (
+            {view === "services" && maxPrice !== priceCeiling && (
               <button
                 type="button"
-                onClick={() => setMaxPrice(2000)}
+                onClick={() => setMaxPrice(priceCeiling)}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs bg-[#161616] border border-[#333] text-[#e5e5e5] hover:border-[#666] cursor-pointer"
               >
                 Up to {budgetLabel} <X className="w-3 h-3" />
@@ -227,21 +271,67 @@ export function ExploreClient({
               </button>
             )}
           </div>
-          <p className="text-xs text-[#8a8a8a]">
-            <span className="text-white font-semibold">
+          <div className="flex items-center gap-3 flex-wrap justify-between sm:justify-end">
+            {view === "services" && (
+              <label className="inline-flex items-center gap-2 rounded-xl border border-[#2a2a2a] bg-[#141414] px-3 py-2 text-xs text-[#a1a1aa] focus-within:border-[#a974ff]/70 transition">
+                <ArrowUpDown className="w-3.5 h-3.5 text-[#8a8a8a] shrink-0" />
+                <span className="sr-only">Sort services</span>
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as ServiceSort)}
+                  className="bg-transparent text-xs font-medium text-white outline-none cursor-pointer pr-1"
+                >
+                  <option value="newest" className="bg-[#111] text-white">Newest</option>
+                  <option value="price_asc" className="bg-[#111] text-white">Price: Low to High</option>
+                  <option value="price_desc" className="bg-[#111] text-white">Price: High to Low</option>
+                  <option value="rating" className="bg-[#111] text-white">Top Rated</option>
+                </select>
+              </label>
+            )}
+            <p className="text-xs text-[#8a8a8a] whitespace-nowrap">
+              <span className="text-white font-semibold tabular-nums">
+                {view === "services"
+                  ? filtered.length
+                  : view === "creators"
+                    ? filteredCreators.length
+                    : filteredShowcase.length}
+              </span>{" "}
               {view === "services"
-                ? filtered.length
+                ? filtered.length === 1
+                  ? "service"
+                  : "services"
                 : view === "creators"
-                  ? filteredCreators.length
-                  : filteredShowcase.length}
-            </span>{" "}
-            {view === "services"
-              ? "services available"
-              : view === "creators"
-                ? "creators available"
-                : "showcase projects"}
-          </p>
+                  ? filteredCreators.length === 1
+                    ? "creator"
+                    : "creators"
+                  : filteredShowcase.length === 1
+                    ? "project"
+                    : "projects"}
+            </p>
+          </div>
         </div>
+
+        {view === "services" && (
+          <div className="flex items-center gap-2 min-w-0 max-w-full overflow-x-auto pb-1 -mt-3">
+            {["All", ...CREATOR_CATEGORIES].map((cat) => {
+              const active = selectedCategory === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a974ff] ${
+                    active
+                      ? "bg-[#a974ff] border-[#a974ff] text-black font-semibold"
+                      : "bg-[#0e0e0f] border-white/[0.08] text-[#b3b3b3] hover:text-white hover:border-white/25"
+                  }`}
+                >
+                  {cat === "All" ? "All categories" : cat}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {showFilters && (
@@ -317,7 +407,7 @@ export function ExploreClient({
                         <input
                           type="range"
                           min={50}
-                          max={2000}
+                          max={priceCeiling}
                           step={50}
                           value={maxPrice}
                           onChange={(e) => setMaxPrice(Number(e.target.value))}
@@ -325,7 +415,7 @@ export function ExploreClient({
                         />
                         <div className="flex justify-between text-[11px] text-[#666666] mt-2">
                           <span>{formatMoneyFromUsd(50, { countryCode })}</span>
-                          <span>{formatMoneyFromUsd(2000, { countryCode })}</span>
+                          <span>{formatMoneyFromUsd(priceCeiling, { countryCode })}</span>
                         </div>
                       </div>
 
@@ -373,27 +463,32 @@ export function ExploreClient({
           <div className={showFilters ? "lg:col-span-9" : "lg:col-span-12"}>
             {view === "services" ? (
               filtered.length === 0 ? (
-                <div className="rounded-2xl border border-[#262626] bg-[#0f0f0f] py-16 text-center space-y-3">
-                  <p className="text-white font-semibold">No services match your filters</p>
-                  <p className="text-[#808080] text-sm max-w-md mx-auto">
-                    Try a different category, increase your budget, or widen delivery time to see more freelance creators.
-                  </p>
+                <div className="rounded-2xl border border-white/[0.08] bg-[#0e0e0f] px-6 py-20 text-center space-y-4">
+                  <div className="mx-auto w-11 h-11 rounded-full bg-white/[0.05] border border-white/10 flex items-center justify-center text-[#8a8a8a]">
+                    <Search className="w-5 h-5" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <p className="text-white font-semibold text-base">No services match your search</p>
+                    <p className="text-[#8a8a8a] text-sm max-w-md mx-auto">
+                      Try another keyword, switch category, or reset your filters to browse all available services.
+                    </p>
+                  </div>
                   <button
                     type="button"
                     onClick={clearFilters}
-                    className="text-sm font-semibold text-[#a974ff] hover:text-white cursor-pointer"
+                    className="inline-flex items-center justify-center rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2 text-xs font-semibold text-white hover:bg-white hover:text-black transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a974ff]"
                   >
-                    Clear filters
+                    Clear all filters
                   </button>
                 </div>
               ) : (
                 <div
                   className={`grid grid-cols-1 sm:grid-cols-2 ${
-                    showFilters ? "xl:grid-cols-3" : "xl:grid-cols-4"
+                    showFilters ? "lg:grid-cols-2 xl:grid-cols-3" : "lg:grid-cols-3 xl:grid-cols-4"
                   } gap-5`}
                 >
                   {filtered.map((service) => (
-                    <ServiceCard key={service.id} service={service} />
+                    <ServiceCard key={service.id} service={service} countryCode={countryCode} />
                   ))}
                 </div>
               )
@@ -570,9 +665,19 @@ export function ExploreClient({
                       </div>
                       <div className="p-5 flex-1 flex flex-col gap-3">
                         <div className="flex items-center gap-2">
-                          <span className="w-7 h-7 rounded-full bg-[#1b1340] border border-[#a974ff]/30 text-[#a974ff] flex items-center justify-center text-[10px] font-black shrink-0">
-                            {initialsForName(post.creator?.full_name)}
-                          </span>
+                          {post.creator?.avatar_url ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={toWebPUrl(post.creator.avatar_url)}
+                              alt={post.creator.full_name || "WellCraft Creator"}
+                              loading="lazy"
+                              className="w-7 h-7 rounded-full object-cover border border-white/15 shrink-0 bg-[#1a1a1d]"
+                            />
+                          ) : (
+                            <span className="w-7 h-7 rounded-full bg-[#1b1340] border border-[#a974ff]/30 text-[#a974ff] flex items-center justify-center text-[10px] font-black shrink-0">
+                              {initialsForName(post.creator?.full_name)}
+                            </span>
+                          )}
                           <div className="min-w-0">
                             <p className="text-xs font-semibold text-white truncate">
                               {post.creator?.full_name ?? "WellCraft Creator"}

@@ -292,12 +292,18 @@ export async function publicServicesToServiceItems(services: CreatorServiceRecor
     supabase && creatorIds.length > 0
       ? supabase
           .from("creator_profiles")
-          .select("id, full_name, avatar_url, category")
+          .select("id, full_name, avatar_url, category, skills")
           .in("id", creatorIds)
-      : Promise.resolve({ data: [] as { id: string; full_name: string; avatar_url: string; category: string }[] | null }),
+      : Promise.resolve({ data: [] as { id: string; full_name: string; avatar_url: string; category: string; skills: string[] | null }[] | null }),
     getCreatorRatings(creatorIds),
   ]);
-  const profiles = (profilesRes.data ?? []) as { id: string; full_name: string; avatar_url: string; category: string }[];
+  const profiles = (profilesRes.data ?? []) as {
+    id: string;
+    full_name: string;
+    avatar_url: string;
+    category: string;
+    skills: string[] | null;
+  }[];
 
   const profileMap = new Map(profiles.map((item) => [item.id, item]));
 
@@ -314,6 +320,8 @@ export async function publicServicesToServiceItems(services: CreatorServiceRecor
       freelancerId: service.creator_id,
       freelancerName: name,
       freelancerAvatar: initialsForName(name),
+      freelancerAvatarUrl: profile?.avatar_url || "",
+      freelancerSkills: Array.isArray(profile?.skills) ? profile.skills : [],
       freelancerBadge: profile?.category || "Creator",
       rating: Number.isFinite(rating.rating) ? rating.rating : 0,
       reviewCount: Number.isFinite(rating.reviewCount) ? rating.reviewCount : 0,
@@ -323,6 +331,7 @@ export async function publicServicesToServiceItems(services: CreatorServiceRecor
       previewVideo: undefined,
       description: service.description || "",
       includes: Array.isArray(service.includes) ? service.includes : [],
+      createdAt: service.created_at,
     };
   });
 }

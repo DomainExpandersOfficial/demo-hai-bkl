@@ -5,7 +5,7 @@ import { Footer } from "@/components/Footer";
 import { BookNowButton } from "@/components/booking/BookNowButton";
 import { getPublicServiceById, publicServiceToServiceItem } from "@/lib/creator-data";
 import { getCreatorReviews } from "@/lib/client-data";
-import { initialsForName } from "@/lib/media";
+import { initialsForName, toWebPUrl } from "@/lib/media";
 import { formatMoneyFromUsd } from "@/lib/format";
 import { headers } from "next/headers";
 
@@ -70,9 +70,18 @@ export default async function ServiceDetailPage({
                   href={`/freelancers/${service.freelancerId}`}
                   className="flex items-center gap-2.5 group"
                 >
-                  <span className="w-9 h-9 rounded-full bg-white text-black text-xs font-bold flex items-center justify-center">
-                    {initialsForName(service.freelancerName)}
-                  </span>
+                  {service.freelancerAvatarUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={toWebPUrl(service.freelancerAvatarUrl)}
+                      alt={service.freelancerName}
+                      className="w-9 h-9 rounded-full object-cover ring-1 ring-white/15 shrink-0 bg-[#1a1a1d]"
+                    />
+                  ) : (
+                    <span className="w-9 h-9 rounded-full bg-white text-black text-xs font-bold flex items-center justify-center shrink-0">
+                      {initialsForName(service.freelancerName)}
+                    </span>
+                  )}
                   <span className="font-semibold text-white group-hover:text-[#a974ff] transition">
                     {service.freelancerName}
                   </span>
@@ -87,7 +96,7 @@ export default async function ServiceDetailPage({
               {service.image && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={service.image}
+                  src={toWebPUrl(service.image)}
                   alt={service.title}
                   className="absolute inset-0 w-full h-full object-cover"
                 />
@@ -175,7 +184,10 @@ export default async function ServiceDetailPage({
               Verified feedback
             </p>
             <h2 className="text-xl font-bold text-white mt-1">
-              Client reviews · {(Number.isFinite(Number(service.rating)) ? Number(service.rating) : 0).toFixed(1)} ({service.reviewCount ?? 0})
+              Client reviews
+              {(service.reviewCount ?? 0) > 0
+                ? ` · ${(Number.isFinite(Number(service.rating)) ? Number(service.rating) : 0).toFixed(1)} (${service.reviewCount})`
+                : ""}
             </h2>
           </div>
           {reviews.length === 0 ? (
