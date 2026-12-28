@@ -44,8 +44,8 @@ async function hydrateConversations(
   const [{ data: profiles }, { data: creatorProfiles }, { data: bookings }, { data: messages }] =
     await Promise.all([
       userIds.length
-        ? supabase.from("profiles").select("id, full_name, avatar_url").in("id", userIds)
-        : Promise.resolve({ data: [] as { id: string; full_name: string; avatar_url: string }[] | null }),
+        ? supabase.from("profiles").select("id, full_name").in("id", userIds)
+        : Promise.resolve({ data: [] as { id: string; full_name: string }[] | null }),
       creatorIds.length
         ? supabase
             .from("creator_profiles")
@@ -66,7 +66,7 @@ async function hydrateConversations(
     ]);
 
   const profileMap = new Map(
-    ((profiles ?? []) as { id: string; full_name: string; avatar_url: string }[]).map((item) => [
+    ((profiles ?? []) as { id: string; full_name: string }[]).map((item) => [
       item.id,
       item,
     ])
@@ -125,7 +125,7 @@ async function hydrateConversations(
         name,
         initials: initialsForName(name),
         role: viewerIsClient ? creator?.headline || "Creator" : "Client",
-        avatarUrl: creator?.avatar_url || profile?.avatar_url || "",
+        avatarUrl: creator?.avatar_url || "",
       },
       lastMessage: lastMessageByConversation.get(row.id) ?? "",
       unreadCount: unreadByConversation.get(row.id) ?? 0,

@@ -8,7 +8,9 @@ import type { ShowcaseMediaKind, ShowcaseRecord } from "@/types/creator";
 import {
   convertImageFileToWebP,
   convertVideoFileToWebM,
+  friendlyUploadError,
 } from "@/lib/media";
+import { uploadCreatorMedia } from "@/lib/storage-client";
 
 type Draft = {
   id: string;
@@ -147,23 +149,26 @@ export function ShowcaseManager({ initialPosts }: { initialPosts: ShowcaseRecord
 
   async function uploadMedia(post: ShowcaseRecord, file: File) {
     setBusy(true);
-    setMessage("");
+    const isVideo =
+      file.type.startsWith("video/") || /\.(webm|mp4|mov|mkv)$/i.test(file.name);
+    setMessage(
+      isVideo
+        ? "Preparing WebM video — please keep this tab open..."
+        : "Converting image to WebP and uploading..."
+    );
     try {
-      const isVideo = file.type.startsWith("video/") || file.name.toLowerCase().endsWith(".webm");
       const converted = isVideo
         ? await convertVideoFileToWebM(file)
-        : await convertImageFileToWebP(file);
+        : await convertImageFileToWebP(file, 0.85, 1920);
       const mediaType: ShowcaseMediaKind = isVideo ? "video" : "image";
 
-      const data = new FormData();
-      data.append("file", converted);
-      data.append("purpose", "showcase");
-      data.append("showcase_id", post.id);
+      setMessage(`Uploading ${isVideo ? "WebM video" : "WebP image"}...`);
+      const upload = await uploadCreatorMedia({
+        file: converted,
+        purpose: "showcase",
+        showcaseId: post.id,
+      });
 
-      const upload = await parseResponse(await fetch("/api/upload", { method: "POST", body: data }));
-      if (typeof upload?.path !== "string" || typeof upload?.public_url !== "string") {
-        throw new Error("Upload succeeded without file metadata.");
-      }
       const mediaResult = await parseResponse(
         await fetch("/api/creator/showcase-media", {
           method: "POST",
@@ -186,10 +191,10 @@ export function ShowcaseManager({ initialPosts }: { initialPosts: ShowcaseRecord
           )
         );
       }
-      setMessage("Media added to showcase post.");
+      setMessage(`${isVideo ? "WebM video" : "WebP image"} added to showcase post.`);
       router.refresh();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not upload media.");
+      setMessage(friendlyUploadError(error, "Could not upload media."));
     } finally {
       setBusy(false);
     }
@@ -387,12 +392,12 @@ export function ShowcaseManager({ initialPosts }: { initialPosts: ShowcaseRecord
                   onClick={() => fileRefs.current[post.id]?.click()}
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#a974ff] hover:text-white transition"
                 >
-                  <Plus className="w-3.5 h-3.5" /> Add WebM video
+                  <Plus className="w-3.5 h-3.5" /> Add WebP / WebM media
                 </button>
                 <input
                   ref={(node) => { fileRefs.current[post.id] = node; }}
                   type="file"
-                  accept="video/webm,.webm"
+                  accept="image/webp,image/jpeg,image/png,image/avif,video/webm,video/mp4,video/quicktime,.webp,.jpg,.jpeg,.png,.avif,.webm,.mp4,.mov"
                   className="hidden"
                   onChange={(event) => {
                     const file = event.target.files?.[0];

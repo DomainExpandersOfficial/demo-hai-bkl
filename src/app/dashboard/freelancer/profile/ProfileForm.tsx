@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { UploadCloud } from "lucide-react";
 import { CREATOR_CATEGORIES } from "@/types";
 import type { CreatorProfileRecord } from "@/types/creator";
-import { convertImageFileToWebP } from "@/lib/media";
+import { convertImageFileToWebP, friendlyUploadError } from "@/lib/media";
+import { uploadCreatorMedia } from "@/lib/storage-client";
 
 function listToText(items: string[] | null | undefined) {
   return Array.isArray(items) ? items.join(", ") : "";
@@ -27,24 +28,14 @@ export function ProfileForm({ profile }: { profile: CreatorProfileRecord | null 
 
   async function uploadAvatar(file: File) {
     setSaving(true);
-    setMessage("");
+    setMessage("Converting to WebP and uploading...");
     try {
-      const webp = await convertImageFileToWebP(file);
-      const data = new FormData();
-      data.append("file", webp);
-      data.append("purpose", "avatar");
-
-      const response = await fetch("/api/upload", { method: "POST", body: data });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result?.error ?? "Upload failed.");
-      if (typeof result?.public_url !== "string" || !result.public_url) {
-        throw new Error("Upload succeeded without a file URL.");
-      }
-
+      const webp = await convertImageFileToWebP(file, 0.85, 1024);
+      const result = await uploadCreatorMedia({ file: webp, purpose: "avatar" });
       setAvatarUrl(result.public_url);
-      setMessage("Profile image uploaded. Save the profile to apply it.");
+      setMessage("Profile image uploaded (WebP). Save the profile to apply it.");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Upload failed.");
+      setMessage(friendlyUploadError(error, "Upload failed."));
     } finally {
       setSaving(false);
     }
@@ -80,7 +71,7 @@ export function ProfileForm({ profile }: { profile: CreatorProfileRecord | null 
       setMessage("Profile saved.");
       router.refresh();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not save profile.");
+      setMessage(friendlyUploadError(error, "Could not save profile."));
     } finally {
       setSaving(false);
     }
@@ -97,7 +88,7 @@ export function ProfileForm({ profile }: { profile: CreatorProfileRecord | null 
             Profile image
           </p>
           <p className="text-xs text-[#808080] mt-1.5">
-            WebP only. Stored in Supabase Storage under your account.
+            JPG, PNG, AVIF or WebP — auto-converted to WebP (max 5 MB).
           </p>
         </div>
 
@@ -113,7 +104,7 @@ export function ProfileForm({ profile }: { profile: CreatorProfileRecord | null 
         <input
           ref={fileRef}
           type="file"
-          accept="image/webp,.webp"
+          accept="image/webp,image/jpeg,image/png,image/avif,.webp,.jpg,.jpeg,.png,.avif"
           className="hidden"
           onChange={(event) => {
             const file = event.target.files?.[0];
@@ -128,7 +119,7 @@ export function ProfileForm({ profile }: { profile: CreatorProfileRecord | null 
           className="wc-btn-outlined w-full py-3 inline-flex items-center justify-center gap-2 disabled:opacity-60"
         >
           <UploadCloud className="w-4 h-4" />
-          Upload WebP image
+          Upload photo (auto WebP)
         </button>
       </div>
 

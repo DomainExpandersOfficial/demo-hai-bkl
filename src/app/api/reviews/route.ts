@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
 import { requireApiRole, requireApiSupabase } from "@/lib/api-auth";
 import { getCreatorReviews, getRecentReviews } from "@/lib/client-data";
@@ -83,10 +84,12 @@ export async function POST(request: Request) {
         if (retry.error.code === "23505") return badRequest("You already reviewed this booking.", 409);
         return badRequest(retry.error.message);
       }
+      revalidatePath("/", "layout");
       return NextResponse.json({ review: retry.data }, { status: 201 });
     }
     return badRequest(error.message);
   }
 
+  revalidatePath("/", "layout");
   return NextResponse.json({ review: data }, { status: 201 });
 }

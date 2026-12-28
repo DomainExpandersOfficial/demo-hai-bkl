@@ -15,7 +15,7 @@ export default function AboutPage() {
   return (
     <div className="min-h-screen flex flex-col bg-black text-white">
       <Navbar />
-      <main className="wc-container pt-28 sm:pt-32 pb-20 flex-1">
+      <main className="wc-container pt-8 sm:pt-10 pb-16 flex-1">
         <div className="max-w-3xl space-y-5">
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#a974ff]">About WellCraft</p>
           <h1 className="font-display uppercase text-[clamp(2.4rem,6vw,5rem)] leading-[0.92] text-white">

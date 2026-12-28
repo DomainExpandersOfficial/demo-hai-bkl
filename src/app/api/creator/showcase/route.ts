@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { requireApiRole, requireApiSupabase } from "@/lib/api-auth";
 import { getCreatorShowcase } from "@/lib/creator-data";
@@ -53,6 +54,7 @@ export async function POST(request: Request) {
     .maybeSingle();
 
   if (error) return badRequest(error.message);
+  revalidatePath("/", "layout");
   return NextResponse.json({ post: data }, { status: 201 });
 }
 
@@ -96,6 +98,7 @@ export async function PATCH(request: Request) {
   if (error) return badRequest(error.message);
   if (!data) return NextResponse.json({ error: "Showcase post not found." }, { status: 404 });
 
+  revalidatePath("/", "layout");
   return NextResponse.json({ post: data }, { status: 200 });
 }
 
@@ -138,5 +141,6 @@ export async function DELETE(request: Request) {
     .eq("creator_id", guard.profile.id);
 
   if (error) return badRequest(error.message);
+  revalidatePath("/", "layout");
   return NextResponse.json({ ok: true }, { status: 200 });
 }

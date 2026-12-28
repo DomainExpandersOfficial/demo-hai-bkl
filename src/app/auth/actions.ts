@@ -395,6 +395,16 @@ export async function completeProfileAction(
 
   const finalRole = isUserRole(savedProfile?.role) ? savedProfile.role : role;
 
+  if (finalRole === "creator") {
+    // Ensure new creators appear publicly right away without waiting for manual studio save.
+    await supabase
+      .from("creator_profiles")
+      .upsert(
+        { id: sessionUser.id, full_name: fullName },
+        { onConflict: "id", ignoreDuplicates: true }
+      );
+  }
+
   revalidatePath("/", "layout");
 
   return {

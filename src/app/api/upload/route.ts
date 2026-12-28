@@ -4,6 +4,10 @@ import { requireApiRole, requireApiSupabase } from "@/lib/api-auth";
 import {
   ALLOWED_IMAGE_MIME,
   ALLOWED_VIDEO_MIME,
+  MAX_AVATAR_BYTES,
+  MAX_SHOWCASE_BYTES,
+  isRealWebMBytes,
+  isRealWebPBytes,
 } from "@/lib/media";
 import { AVATAR_BUCKET, SHOWCASE_BUCKET, avatarPath, showcasePath } from "@/lib/storage";
 import { isUuid, readText } from "@/lib/creator-validation";
@@ -70,7 +74,20 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid upload purpose." }, { status: 400 });
   }
 
+  const maxBytes = purpose === "avatar" ? MAX_AVATAR_BYTES : MAX_SHOWCASE_BYTES;
+  if (file.size > maxBytes) {
+    const mb = Math.round(maxBytes / (1024 * 1024));
+    return NextResponse.json({ error: `File exceeds the ${mb} MB limit.` }, { status: 413 });
+  }
+
   const bytes = new Uint8Array(await file.arrayBuffer());
+  const validMagic = isWebP ? isRealWebPBytes(bytes) : isRealWebMBytes(bytes);
+  if (!validMagic) {
+    return NextResponse.json(
+      { error: `File contents do not match a valid ${extension.toUpperCase()} file.` },
+      { status: 415 }
+    );
+  }
   const { error } = await supabase.storage.from(bucket).upload(path, bytes, {
     contentType: isWebP ? ALLOWED_IMAGE_MIME : ALLOWED_VIDEO_MIME,
     upsert: purpose === "avatar",

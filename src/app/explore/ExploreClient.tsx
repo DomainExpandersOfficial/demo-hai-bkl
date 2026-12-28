@@ -30,23 +30,23 @@ export function ExploreClient({
   initialServices: ServiceItem[];
   initialShowcasePosts: ShowcaseRecord[];
   initialCreators: Freelancer[];
-  initialView: "services" | "showcase";
+  initialView: "services" | "showcase" | "creators";
 }) {
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [maxPrice, setMaxPrice] = useState<number>(2000);
   const [maxDeliveryDays, setMaxDeliveryDays] = useState<number>(30);
   const [query, setQuery] = useState<string>("");
   const [showFilters, setShowFilters] = useState(false);
-  const [view, setView] = useState<"services" | "showcase">(initialView);
+  const [view, setView] = useState<"services" | "showcase" | "creators">(initialView);
   const [countryCode, setCountryCode] = useState("US");
 
   useEffect(() => {
     setCountryCode(detectCountryFromBrowser());
+    const v = new URLSearchParams(window.location.search).get("view");
+    if (v === "showcase" || v === "creators" || v === "services") {
+      setView(v);
+    }
   }, []);
-
-  useEffect(() => {
-    setView(initialView);
-  }, [initialView]);
 
   const budgetLabel = formatMoneyFromUsd(maxPrice, { countryCode });
   const q = query.trim().toLowerCase();
@@ -74,11 +74,20 @@ export function ExploreClient({
   });
 
   const filteredCreators = initialCreators.filter((creator) => {
+    const catLower = selectedCategory.toLowerCase();
     const matchCat =
       selectedCategory === "All" ||
-      (creator.role ?? "").toLowerCase().includes(selectedCategory.toLowerCase()) ||
-      (creator.skills ?? []).some((sk) => sk.toLowerCase().includes(selectedCategory.toLowerCase()));
-    const hay = [creator.name, creator.role, creator.bio, creator.location, ...(creator.skills ?? [])]
+      (creator.category ?? "").toLowerCase() === catLower ||
+      (creator.role ?? "").toLowerCase().includes(catLower) ||
+      (creator.skills ?? []).some((sk) => sk.toLowerCase().includes(catLower));
+    const hay = [
+      creator.name,
+      creator.role,
+      creator.category,
+      creator.bio,
+      creator.location,
+      ...(creator.skills ?? []),
+    ]
       .filter(Boolean)
       .join(" ")
       .toLowerCase();
@@ -98,7 +107,7 @@ export function ExploreClient({
   }
 
   return (
-    <main className="flex-1 pt-28 sm:pt-32 pb-20">
+    <main className="flex-1 pt-8 sm:pt-10 pb-16">
       <div className="wc-container space-y-8">
         <div className="space-y-5">
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#a974ff]">
@@ -109,12 +118,16 @@ export function ExploreClient({
               <h1 className="font-display uppercase text-[clamp(2.2rem,5.5vw,4.6rem)] leading-[0.95] tracking-[-0.02em] text-white">
                 {view === "services"
                   ? "Find the right creator for your project"
-                  : "Explore creator work & services"}
+                  : view === "creators"
+                    ? "Browse verified WellCraft creators"
+                    : "Explore creator work & services"}
               </h1>
               <p className="text-[#b3b3b3] text-sm sm:text-base mt-3 max-w-2xl leading-relaxed">
                 {view === "services"
                   ? "Browse freelance services from verified creators. Compare packages, delivery time, and pricing before you book."
-                  : "See real published work from creators, then hire the right person for your project from the same place."}
+                  : view === "creators"
+                    ? "Connect directly with verified video editors, shooters, and colorists — view portfolios or start a message."
+                    : "See real published work from creators, then hire the right person for your project from the same place."}
               </p>
             </div>
             <div className="relative w-full lg:max-w-md">
@@ -126,7 +139,9 @@ export function ExploreClient({
                 placeholder={
                   view === "services"
                     ? "Search services, skills, or creators..."
-                    : "Search showcase, creators, or categories..."
+                    : view === "creators"
+                      ? "Search creators by name, skill, or city..."
+                      : "Search showcase, creators, or categories..."
                 }
                 className="w-full pl-11 pr-4 py-3.5 rounded-xl bg-[#0f0f0f] border border-[#2a2a2a] text-sm text-white placeholder:text-[#666666] focus:outline-none focus:border-[#a974ff]/60 transition"
               />
@@ -134,24 +149,24 @@ export function ExploreClient({
           </div>
 
           <div className="inline-flex items-center gap-1 rounded-xl border border-[#262626] bg-[#0f0f0f] p-1 w-fit">
-            <button
-              type="button"
-              onClick={() => setView("services")}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold transition cursor-pointer ${
-                view === "services" ? "bg-white text-black" : "text-[#b3b3b3] hover:text-white"
-              }`}
-            >
-              Services
-            </button>
-            <button
-              type="button"
-              onClick={() => setView("showcase")}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold transition cursor-pointer ${
-                view === "showcase" ? "bg-white text-black" : "text-[#b3b3b3] hover:text-white"
-              }`}
-            >
-              Showcase
-            </button>
+            {(
+              [
+                ["services", "Services"],
+                ["creators", `Creators (${initialCreators.length})`],
+                ["showcase", "Showcase"],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setView(key)}
+                className={`px-4 py-2 rounded-lg text-sm font-semibold transition cursor-pointer ${
+                  view === key ? "bg-white text-black" : "text-[#b3b3b3] hover:text-white"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -214,9 +229,17 @@ export function ExploreClient({
           </div>
           <p className="text-xs text-[#8a8a8a]">
             <span className="text-white font-semibold">
-              {view === "services" ? filtered.length : filteredShowcase.length}
+              {view === "services"
+                ? filtered.length
+                : view === "creators"
+                  ? filteredCreators.length
+                  : filteredShowcase.length}
             </span>{" "}
-            {view === "services" ? "services available" : "showcase projects"}
+            {view === "services"
+              ? "services available"
+              : view === "creators"
+                ? "creators available"
+                : "showcase projects"}
           </p>
         </div>
 
@@ -374,6 +397,97 @@ export function ExploreClient({
                   ))}
                 </div>
               )
+            ) : view === "creators" ? (
+              filteredCreators.length === 0 ? (
+                <div className="rounded-2xl border border-[#262626] bg-[#0f0f0f] py-16 text-center space-y-3">
+                  <p className="text-white font-semibold">No creators match your filters</p>
+                  <p className="text-[#808080] text-sm max-w-md mx-auto">
+                    Try clearing your search or selecting another category to see all creators.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    className="text-sm font-semibold text-[#a974ff] hover:text-white cursor-pointer"
+                  >
+                    Clear filters
+                  </button>
+                </div>
+              ) : (
+                <div
+                  className={`grid grid-cols-1 sm:grid-cols-2 ${
+                    showFilters ? "xl:grid-cols-3" : "xl:grid-cols-4"
+                  } gap-5`}
+                >
+                  {filteredCreators.map((creator) => (
+                    <div
+                      key={creator.id}
+                      className="rounded-2xl border border-[#262626] bg-[#0f0f0f] p-5 space-y-4 hover:border-[#555555] transition-all duration-300 flex flex-col"
+                    >
+                      <div className="flex items-center gap-3">
+                        {creator.avatarUrl ? (
+                          <img
+                            src={creator.avatarUrl}
+                            alt={creator.name}
+                            loading="lazy"
+                            className="w-12 h-12 rounded-full object-cover border border-[#333333] shrink-0"
+                          />
+                        ) : (
+                          <span className="w-12 h-12 rounded-full bg-[#1b1340] text-[#a974ff] flex items-center justify-center text-sm font-black border border-[#3a2a60] shrink-0">
+                            {creator.initials}
+                          </span>
+                        )}
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-white truncate">{creator.name}</p>
+                          <p className="text-[11px] text-[#999999] truncate">
+                            {creator.category || creator.role || "Freelance creator"}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between text-[11px] text-[#808080]">
+                        <span className="inline-flex items-center gap-1 truncate">
+                          <MapPin className="w-3 h-3 shrink-0" />
+                          {creator.location}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-[#f5c518] shrink-0">
+                          <Star className="w-3 h-3 fill-[#f5c518]" />
+                          <span className="text-white font-semibold">
+                            {(creator.reviewCount ?? 0) > 0
+                              ? (Number.isFinite(Number(creator.rating)) ? Number(creator.rating) : 0).toFixed(1)
+                              : "New"}
+                          </span>
+                        </span>
+                      </div>
+                      {Array.isArray(creator.skills) && creator.skills.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {creator.skills.slice(0, 3).map((skill) => (
+                            <span
+                              key={skill}
+                              className="text-[10px] px-2 py-1 rounded-md bg-[#161616] border border-[#2a2a2a] text-[#bdbdbd]"
+                            >
+                              {skill}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      <div className="mt-auto pt-2 flex items-center justify-between gap-3">
+                        <Link
+                          href={`/freelancers/${creator.id}`}
+                          className="text-xs font-semibold text-[#a974ff] hover:text-white transition"
+                        >
+                          View profile →
+                        </Link>
+                        <Link
+                          href={`/messages?start_creator=${creator.id}`}
+                          prefetch={false}
+                          className="text-xs font-semibold text-[#b3b3b3] hover:text-white transition"
+                        >
+                          Message
+                        </Link>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )
             ) : filteredShowcase.length === 0 ? (
               <div className="rounded-2xl border border-[#262626] bg-[#0f0f0f] py-16 text-center space-y-3">
                 <p className="text-white font-semibold">No showcase projects found</p>
@@ -509,82 +623,6 @@ export function ExploreClient({
             )}
           </div>
         </div>
-
-        {filteredCreators.length > 0 && (
-          <section className="space-y-5 pt-4">
-            <div className="flex items-end justify-between gap-4">
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#808080] mb-2">
-                  Freelancers
-                </p>
-                <h2 className="font-display uppercase text-3xl sm:text-4xl text-white leading-none">
-                  Creators you can hire
-                </h2>
-              </div>
-              <p className="text-xs text-[#808080]">{filteredCreators.length} creators</p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-              {filteredCreators.map((creator) => (
-                <Link
-                  key={creator.id}
-                  href={`/freelancers/${creator.id}`}
-                  className="group rounded-2xl border border-[#262626] bg-[#0f0f0f] p-5 space-y-4 hover:border-[#555555] hover:-translate-y-0.5 transition-all duration-300"
-                >
-                  <div className="flex items-center gap-3">
-                    {creator.avatarUrl ? (
-                      <img
-                        src={creator.avatarUrl}
-                        alt={creator.name}
-                        loading="lazy"
-                        className="w-12 h-12 rounded-full object-cover border border-[#333333]"
-                      />
-                    ) : (
-                      <span className="w-12 h-12 rounded-full bg-[#1b1340] text-[#a974ff] flex items-center justify-center text-sm font-black border border-[#3a2a60]">
-                        {creator.initials}
-                      </span>
-                    )}
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold text-white truncate">{creator.name}</p>
-                      <p className="text-[11px] text-[#999999] truncate">
-                        {creator.skills?.[0] ?? "Freelance creator"}
-                        {creator.rating > 0 ? " · Rated" : ""}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between text-[11px] text-[#808080]">
-                    <span className="inline-flex items-center gap-1">
-                      <MapPin className="w-3 h-3" />
-                      {creator.location}
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-[#f5c518]">
-                      <Star className="w-3 h-3 fill-[#f5c518]" />
-                      <span className="text-white font-semibold">
-                        {(creator.reviewCount ?? 0) > 0
-                          ? (Number.isFinite(Number(creator.rating)) ? Number(creator.rating) : 0).toFixed(1)
-                          : "New"}
-                      </span>
-                    </span>
-                  </div>
-                  {Array.isArray(creator.skills) && creator.skills.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5">
-                      {creator.skills.slice(0, 3).map((skill) => (
-                        <span
-                          key={skill}
-                          className="text-[10px] px-2 py-1 rounded-md bg-[#161616] border border-[#2a2a2a] text-[#bdbdbd]"
-                        >
-                          {skill}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                  <p className="text-xs font-semibold text-[#a974ff] group-hover:text-white transition">
-                    View profile →
-                  </p>
-                </Link>
-              ))}
-            </div>
-          </section>
-        )}
       </div>
     </main>
   );

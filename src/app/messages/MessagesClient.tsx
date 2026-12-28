@@ -39,6 +39,7 @@ export function MessagesClient() {
   const activeIdRef = useRef("");
   const conversationsRef = useRef<ConversationRecord[]>([]);
   const entryStarted = useRef(false);
+  const initialLoadStarted = useRef(false);
 
   useEffect(() => {
     activeIdRef.current = activeId;
@@ -88,7 +89,15 @@ export function MessagesClient() {
 
   // Session identity and the participant-scoped conversation list.
   useEffect(() => {
+    if (initialLoadStarted.current) return;
+    initialLoadStarted.current = true;
     let cancelled = false;
+    const hasEntryParam = Boolean(
+      typeof window !== "undefined" &&
+        (window.location.search.includes("start_creator=") ||
+          window.location.search.includes("booking=") ||
+          window.location.search.includes("conversation="))
+    );
 
     (async () => {
       try {
@@ -97,8 +106,8 @@ export function MessagesClient() {
         if (!cancelled) setCurrentUserId(typeof meData?.user?.id === "string" ? meData.user.id : "");
 
         const list = await refreshList();
-        if (!cancelled && !activeIdRef.current && list[0]) {
-          setActiveId(list[0].id);
+        if (!cancelled && !hasEntryParam && !activeIdRef.current && list[0]) {
+          void openConversation(list[0].id);
         }
       } catch (error) {
         if (!cancelled) {
@@ -111,7 +120,7 @@ export function MessagesClient() {
     return () => {
       cancelled = true;
     };
-  }, [refreshList]);
+  }, [refreshList, openConversation]);
 
   // Entry points: ?start_creator=, ?booking= and ?conversation= open or create a thread.
   useEffect(() => {
@@ -269,7 +278,12 @@ export function MessagesClient() {
   }
 
   const activeConversation = conversations.find((item) => item.id === activeId) ?? null;
-  const panelStatus: ChatStatus = !activeId ? "idle" : chatStatus;
+  const panelStatus: ChatStatus =
+    chatStatus === "error" || chatStatus === "loading"
+      ? chatStatus
+      : !activeId
+        ? "idle"
+        : chatStatus;
 
   return (
     <div className="bg-[#0f0f0f] border border-[#262626] rounded-2xl w-full grid md:grid-cols-12 overflow-hidden min-h-[520px] md:min-h-[580px]">

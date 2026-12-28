@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { requireApiAuth, requireApiRole, requireApiSupabase } from "@/lib/api-auth";
 import { getClientBookings, getClientBookingById } from "@/lib/client-data";
@@ -161,5 +162,6 @@ export async function PATCH(request: Request) {
 
   if (error) return badRequest(error.message);
   if (!data) return badRequest("Booking not found.", 404);
+  if (status === "completed") revalidatePath("/", "layout");
   return NextResponse.json({ lead: data }, { status: 200 });
 }

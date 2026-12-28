@@ -2,7 +2,7 @@ export default function ExploreLoading() {
   return (
     <div className="min-h-screen bg-black text-white">
       <div className="h-[68px] sm:h-[88px] border-b border-white/5" />
-      <main className="wc-container pt-28 sm:pt-32 pb-20 space-y-8">
+      <main className="wc-container pt-8 sm:pt-10 pb-16 space-y-8">
         <div className="space-y-4">
           <div className="h-3 w-32 rounded-full wc-skeleton" />
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">

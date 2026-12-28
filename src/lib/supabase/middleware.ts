@@ -15,7 +15,7 @@ const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 function hasAuthCookie(request: NextRequest) {
   return request.cookies
     .getAll()
-    .some((cookie) => cookie.name.startsWith("sb-") && cookie.name.endsWith("-auth-token"));
+    .some((cookie) => cookie.name.startsWith("sb-") && cookie.name.includes("-auth-token"));
 }
 
 export async function updateSession(request: NextRequest) {
@@ -39,6 +39,9 @@ export async function updateSession(request: NextRequest) {
     const expired = hasAuthCookie(request);
     return redirectTo(withNext(expired ? "/auth?session=expired" : "/auth", requestedPath));
   }
+
+  // Fast path: skip Supabase Auth round-trip for logged-out visitors on public pages.
+  if (policy === "public" && !hasAuthCookie(request)) return response;
 
   const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
     cookies: {

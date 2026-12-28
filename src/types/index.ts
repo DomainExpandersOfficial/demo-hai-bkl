@@ -21,6 +21,7 @@ export interface Freelancer {
   name: string;
   initials: string;
   role: string;
+  category?: string;
   location: string;
   rating: number;
   reviewCount: number;

@@ -1,4 +1,5 @@
 import { createServerSupabaseClient, isServerSupabaseConfigured } from "@/lib/supabase/server";
+import { createPublicSupabaseClient } from "@/lib/supabase/public";
 import { isUuid } from "@/lib/creator-validation";
 import { getCreatorRatings } from "@/lib/client-data";
 import { initialsForName } from "@/lib/media";
@@ -118,11 +119,21 @@ export async function getCreatorLeads(userId: string): Promise<BookingLeadRecord
 
 export async function getPublicCreatorProfile(id: string): Promise<CreatorProfileRecord | null> {
   if (!isUuid(id)) return null;
-  return getCreatorProfile(id);
+  const supabase = createPublicSupabaseClient();
+  if (!supabase) return null;
+
+  const { data, error } = await supabase
+    .from("creator_profiles")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (error || !data) return null;
+  return data as unknown as CreatorProfileRecord;
 }
 
 export async function getPublicCreators(): Promise<CreatorProfileRecord[]> {
-  const supabase = await clientOrNull();
+  const supabase = createPublicSupabaseClient();
   if (!supabase) return [];
 
   const { data, error } = await supabase
@@ -136,9 +147,38 @@ export async function getPublicCreators(): Promise<CreatorProfileRecord[]> {
 }
 
 export async function getPublishedCreatorShowcase(creatorId: string): Promise<ShowcaseRecord[]> {
-  if (!creatorId) return [];
-  const posts = await getCreatorShowcase(creatorId);
-  return posts.filter((post) => post.is_published);
+  if (!isUuid(creatorId)) return [];
+  const supabase = createPublicSupabaseClient();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from("showcase_posts")
+    .select("*")
+    .eq("creator_id", creatorId)
+    .eq("is_published", true)
+    .order("created_at", { ascending: false });
+
+  if (error) return [];
+  const posts = (data ?? []) as unknown as ShowcaseRecord[];
+  if (posts.length === 0) return posts;
+
+  const ids = [...new Set(posts.map((post) => post.id).filter(Boolean))];
+  const { data: media } = ids.length
+    ? await supabase
+        .from("showcase_media")
+        .select("*")
+        .in("showcase_id", ids)
+        .order("sort_order", { ascending: true })
+    : { data: [] as ShowcaseMediaRecord[] | null };
+
+  const mediaByPost = new Map<string, ShowcaseMediaRecord[]>();
+  for (const item of (media ?? []) as unknown as ShowcaseMediaRecord[]) {
+    const list = mediaByPost.get(item.showcase_id) ?? [];
+    list.push(item);
+    mediaByPost.set(item.showcase_id, list);
+  }
+
+  return posts.map((post) => ({ ...post, media: mediaByPost.get(post.id) ?? [] }));
 }
 
 export async function getCreatorStats(userId: string) {
@@ -160,7 +200,7 @@ export async function getCreatorStats(userId: string) {
 }
 
 export async function getPublicShowcase(): Promise<ShowcaseRecord[]> {
-  const supabase = await clientOrNull();
+  const supabase = createPublicSupabaseClient();
   if (!supabase) return [];
 
   const { data, error } = await supabase
@@ -215,7 +255,7 @@ export async function getPublicShowcase(): Promise<ShowcaseRecord[]> {
 }
 
 export async function getPublicServices(creatorId?: string): Promise<CreatorServiceRecord[]> {
-  const supabase = await clientOrNull();
+  const supabase = createPublicSupabaseClient();
   if (!supabase) return [];
 
   let query = supabase.from("creator_services").select("*").eq("is_active", true);
@@ -228,7 +268,7 @@ export async function getPublicServices(creatorId?: string): Promise<CreatorServ
 
 export async function getPublicServiceById(id: string): Promise<CreatorServiceRecord | null> {
   if (!isUuid(id)) return null;
-  const supabase = await clientOrNull();
+  const supabase = createPublicSupabaseClient();
   if (!supabase) return null;
 
   const { data, error } = await supabase
@@ -246,19 +286,20 @@ export async function publicServicesToServiceItems(services: CreatorServiceRecor
   if (!Array.isArray(services) || services.length === 0) return [];
 
   const creatorIds = [...new Set(services.map((service) => service.creator_id).filter(Boolean))];
-  let profiles: { id: string; full_name: string; avatar_url: string; category: string }[] = [];
+  const supabase = createPublicSupabaseClient();
 
-  const supabase = await clientOrNull();
-  if (supabase && creatorIds.length > 0) {
-    const { data } = await supabase
-      .from("creator_profiles")
-      .select("id, full_name, avatar_url, category")
-      .in("id", creatorIds);
-    profiles = (data ?? []) as typeof profiles;
-  }
+  const [profilesRes, ratingByCreator] = await Promise.all([
+    supabase && creatorIds.length > 0
+      ? supabase
+          .from("creator_profiles")
+          .select("id, full_name, avatar_url, category")
+          .in("id", creatorIds)
+      : Promise.resolve({ data: [] as { id: string; full_name: string; avatar_url: string; category: string }[] | null }),
+    getCreatorRatings(creatorIds),
+  ]);
+  const profiles = (profilesRes.data ?? []) as { id: string; full_name: string; avatar_url: string; category: string }[];
 
   const profileMap = new Map(profiles.map((item) => [item.id, item]));
-  const ratingByCreator = await getCreatorRatings(creatorIds);
 
   return services.map((service) => {
     const profile = profileMap.get(service.creator_id);
@@ -307,7 +348,7 @@ export async function getCreatorCompletedCounts(creatorIds: string[]): Promise<M
   const validIds = [...new Set(creatorIds.filter((id) => isUuid(id)))];
   if (validIds.length === 0) return counts;
 
-  const supabase = await clientOrNull();
+  const supabase = createPublicSupabaseClient();
   if (!supabase) return counts;
 
   const { data, error } = await supabase.rpc("get_creator_completed_counts", {

@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { requireApiRole, requireApiSupabase } from "@/lib/api-auth";
 import { getCreatorProfile } from "@/lib/creator-data";
@@ -46,5 +47,6 @@ export async function PUT(request: Request) {
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
+  revalidatePath("/", "layout");
   return NextResponse.json({ profile: data }, { status: 200 });
 }

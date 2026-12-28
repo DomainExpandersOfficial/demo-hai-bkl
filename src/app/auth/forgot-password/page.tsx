@@ -1,10 +1,5 @@
-import { AuthForm } from "../AuthForm";
-
-export const metadata = {
-  title: "Reset password",
-  description: "Request a secure password reset link for your WellCraft account.",
-};
+import { redirect } from "next/navigation";
 
 export default function ForgotPasswordPage() {
-  return <AuthForm initialMode="forgot" />;
+  redirect("/auth");
 }

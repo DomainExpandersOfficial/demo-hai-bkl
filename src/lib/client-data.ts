@@ -1,4 +1,5 @@
 import { createServerSupabaseClient, isServerSupabaseConfigured } from "@/lib/supabase/server";
+import { createPublicSupabaseClient } from "@/lib/supabase/public";
 import type { BookingLeadRecord, BookingReviewRecord } from "@/types/creator";
 import { initialsForName } from "@/lib/media";
 
@@ -91,37 +92,16 @@ export async function getClientStats(clientId: string) {
   };
 }
 
-async function attachClientNames(
-  supabase: NonNullable<Awaited<ReturnType<typeof clientOrNull>>>,
-  reviews: BookingReviewRecord[]
-): Promise<BookingReviewRecord[]> {
-  if (reviews.length === 0) return reviews;
-
-  const clientIds = [...new Set(reviews.map((review) => review.client_id).filter(Boolean))];
-  if (clientIds.length === 0) {
-    return reviews.map((review) => ({ ...review, client_name: "WellCraft Client" }));
-  }
-  const { data: clients } = await supabase
-    .from("profiles")
-    .select("id, full_name")
-    .in("id", clientIds);
-
-  const clientMap = new Map(
-    ((clients ?? []) as { id: string; full_name: string }[]).map((item) => [item.id, item])
-  );
-
+function formatPublicReviews(reviews: BookingReviewRecord[]): BookingReviewRecord[] {
   return reviews.map((review) => ({
     ...review,
-    client_name:
-      review.reviewer_name?.trim() ||
-      clientMap.get(review.client_id)?.full_name ||
-      "WellCraft Client",
+    client_name: review.reviewer_name?.trim() || "WellCraft Client",
   }));
 }
 
 export async function getCreatorReviews(creatorId: string): Promise<BookingReviewRecord[]> {
   if (!creatorId) return [];
-  const supabase = await clientOrNull();
+  const supabase = createPublicSupabaseClient();
   if (!supabase) return [];
 
   const { data, error } = await supabase
@@ -132,13 +112,13 @@ export async function getCreatorReviews(creatorId: string): Promise<BookingRevie
     .limit(40);
 
   if (error) return [];
-  return attachClientNames(supabase, (data ?? []) as unknown as BookingReviewRecord[]);
+  return formatPublicReviews((data ?? []) as unknown as BookingReviewRecord[]);
 }
 
 /** Public homepage feed. Only real completed-project reviews exist in this table. */
 export async function getRecentReviews(limit = 8): Promise<BookingReviewRecord[]> {
   const safeLimit = Number.isFinite(limit) ? Math.min(Math.max(Math.trunc(limit), 1), 20) : 8;
-  const supabase = await clientOrNull();
+  const supabase = createPublicSupabaseClient();
   if (!supabase) return [];
 
   const { data, error } = await supabase
@@ -148,7 +128,7 @@ export async function getRecentReviews(limit = 8): Promise<BookingReviewRecord[]
     .limit(safeLimit);
 
   if (error) return [];
-  return attachClientNames(supabase, (data ?? []) as unknown as BookingReviewRecord[]);
+  return formatPublicReviews((data ?? []) as unknown as BookingReviewRecord[]);
 }
 
 /** Real ratings fetched in one batched query across multiple creators. */
@@ -159,7 +139,7 @@ export async function getCreatorRatings(
   const uniqueIds = [...new Set(creatorIds.filter(Boolean))];
   if (uniqueIds.length === 0) return result;
 
-  const supabase = await clientOrNull();
+  const supabase = createPublicSupabaseClient();
   if (!supabase) return result;
 
   const { data, error } = await supabase

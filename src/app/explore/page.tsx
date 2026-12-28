@@ -14,14 +14,7 @@ import { ExploreClient } from "./ExploreClient";
 
 export const revalidate = 60;
 
-export default async function ExplorePage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
-  const params = await searchParams;
-  const initialView = params.view === "showcase" ? "showcase" : "services";
-
+export default async function ExplorePage() {
   const [serviceRecords, showcasePosts, profiles] = await Promise.all([
     getPublicServices(),
     getPublicShowcase(),
@@ -43,6 +36,7 @@ export default async function ExplorePage({
       name,
       initials: initialsForName(name),
       role: profile.headline || profile.category || "WellCraft Creator",
+      category: profile.category || "",
       location: profile.location || "Location not set",
       rating: rating.rating,
       reviewCount: rating.reviewCount,
@@ -64,7 +58,7 @@ export default async function ExplorePage({
         initialServices={services}
         initialShowcasePosts={showcasePosts}
         initialCreators={creators}
-        initialView={initialView}
+        initialView="services"
       />
       <Footer />
     </div>

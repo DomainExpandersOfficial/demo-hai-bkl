@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { requireApiRole, requireApiSupabase } from "@/lib/api-auth";
 import { getCreatorServices } from "@/lib/creator-data";
@@ -61,6 +62,7 @@ export async function POST(request: Request) {
     .maybeSingle();
 
   if (error) return badRequest(error.message);
+  revalidatePath("/", "layout");
   return NextResponse.json({ service: data }, { status: 201 });
 }
 
@@ -111,6 +113,7 @@ export async function PATCH(request: Request) {
   if (error) return badRequest(error.message);
   if (!data) return NextResponse.json({ error: "Service not found." }, { status: 404 });
 
+  revalidatePath("/", "layout");
   return NextResponse.json({ service: data }, { status: 200 });
 }
 
@@ -134,5 +137,6 @@ export async function DELETE(request: Request) {
   if (error) return badRequest(error.message);
   if (!data) return NextResponse.json({ error: "Service not found." }, { status: 404 });
 
+  revalidatePath("/", "layout");
   return NextResponse.json({ ok: true }, { status: 200 });
 }

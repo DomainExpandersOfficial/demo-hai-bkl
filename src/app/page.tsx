@@ -28,6 +28,7 @@ export default async function HomePage() {
       name,
       initials: initialsForName(name),
       role: profile.headline || profile.category || "WellCraft Creator",
+      category: profile.category || "",
       location: profile.location || "Location not set",
       rating: rating.rating,
       reviewCount: rating.reviewCount,

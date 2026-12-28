@@ -23,18 +23,10 @@ export default async function AuthPage({
     params.session === "expired"
       ? "Your session expired. Please sign in again."
       : params.verify === "1"
-        ? "Please verify your email before opening your workspace."
-        : params.reset === "1"
-          ? "Your password has been updated. You can sign in now."
-          : undefined;
+        ? "Sign in with your 6-digit email code to continue."
+        : undefined;
   const message = typeof params.message === "string" ? params.message : undefined;
-
-  const initialMode =
-    params.mode === "signup"
-      ? "signup"
-      : params.mode === "forgot"
-        ? "forgot"
-        : "login";
+  const initialMode = params.mode === "signup" ? "signup" : "login";
 
   return <AuthForm initialMode={initialMode} initialNext={next} notice={notice} message={message} />;
 }
