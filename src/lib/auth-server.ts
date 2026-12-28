@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { createServerSupabaseClient, isServerSupabaseConfigured } from "@/lib/supabase/server";
-import { dashboardForRole, isUserRole, withNext, type UserRole } from "@/lib/auth";
+import { dashboardForRole, isUserRole, type UserRole } from "@/lib/auth";
 
 export interface AuthUserProfile {
   id: string;
@@ -64,8 +64,4 @@ export async function requireOnboardingUser(): Promise<AuthUserProfile> {
   if (!profile.emailVerified) redirect("/auth?verify=1");
   if (profile.role) redirect(dashboardForRole(profile.role));
   return profile;
-}
-
-export function onboardingPathFor(next: string) {
-  return withNext("/onboarding", next);
 }

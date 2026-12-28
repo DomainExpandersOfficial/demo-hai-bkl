@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { ArrowLeft } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { requireRole } from "@/lib/auth-server";
 import { getCreatorProfile, getPublicServiceById } from "@/lib/creator-data";
 import { isUuid } from "@/lib/creator-validation";
+import { formatMoneyFromUsd } from "@/lib/format";
 import { BookingForm } from "./BookingForm";
 
 export const dynamic = "force-dynamic";
@@ -41,6 +43,11 @@ export default async function BookServicePage({
 
   const creator = await getCreatorProfile(service.creator_id);
   if (!creator) return <Unavailable />;
+  const h = await headers();
+  const countryCode = h.get("x-vercel-ip-country") || h.get("x-country-code") || "US";
+  const listedPrice = formatMoneyFromUsd(Number.isFinite(Number(service.price)) ? Number(service.price) : 0, {
+    countryCode,
+  });
 
   return (
     <div className="min-h-screen flex flex-col bg-black text-white">
@@ -87,9 +94,7 @@ export default async function BookServicePage({
               <p className="text-xs text-[#999999]">{creator.full_name}</p>
               <div className="flex items-center justify-between border-t border-[#262626] pt-4 text-sm">
                 <span className="text-[#999999]">Listed price</span>
-                <span className="font-bold text-white">
-                  ${(Number.isFinite(Number(service.price)) ? Number(service.price) : 0).toFixed(2)}
-                </span>
+                <span className="font-bold text-white">{listedPrice}</span>
               </div>
               <p className="text-[11px] text-[#666666] leading-relaxed">
                 Your budget is a booking preference, not a payment. No card is charged and no

@@ -1,6 +1,6 @@
 export type UserRole = "client" | "creator";
-export type AccessRole = UserRole | "guest";
-export type RoutePolicy = "public" | "authenticated" | "onboarding" | "client" | "creator";
+type AccessRole = UserRole | "guest";
+type RoutePolicy = "public" | "authenticated" | "onboarding" | "client" | "creator";
 
 export function isUserRole(value: unknown): value is UserRole {
   return value === "client" || value === "creator";
@@ -10,11 +10,11 @@ export function dashboardForRole(role: UserRole | null | undefined) {
   return role === "creator" ? "/dashboard/freelancer" : "/dashboard/client";
 }
 
-export function isClientPath(pathname: string) {
+function isClientPath(pathname: string) {
   return pathname === "/dashboard/client" || pathname.startsWith("/dashboard/client/");
 }
 
-export function isCreatorPath(pathname: string) {
+function isCreatorPath(pathname: string) {
   return pathname === "/dashboard/freelancer" || pathname.startsWith("/dashboard/freelancer/");
 }
 
@@ -36,12 +36,6 @@ export function canAccessRoute(policy: RoutePolicy, role: AccessRole) {
   if (role === "guest") return false;
   if (policy === "authenticated" || policy === "onboarding") return true;
   return role === policy;
-}
-
-export function redirectPathForAccess(policy: RoutePolicy, role: AccessRole, requestedPath: string) {
-  if (canAccessRoute(policy, role)) return "";
-  if (role === "guest") return withNext("/auth", requestedPath);
-  return dashboardForRole(role);
 }
 
 /**

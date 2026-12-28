@@ -346,11 +346,6 @@ export function firstShowcaseMedia(post: ShowcaseRecord) {
   return media.find((item) => item?.media_type === "image" && item.public_url) ?? media.find((item) => Boolean(item?.public_url)) ?? null;
 }
 
-
-export async function getPublicShowcaseByCreator(creatorId: string): Promise<ShowcaseRecord[]> {
-  return getPublishedCreatorShowcase(creatorId);
-}
-
 /** Real completed booking counts via RPC (safe 0 fallback until migration 006 is applied). */
 export async function getCreatorCompletedCounts(creatorIds: string[]): Promise<Map<string, number>> {
   const counts = new Map<string, number>();

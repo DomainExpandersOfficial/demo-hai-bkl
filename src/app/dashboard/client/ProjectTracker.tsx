@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarDays, Check, MessageSquare, Star, X } from "lucide-react";
 import type { BookingLeadRecord } from "@/types/creator";
 import { CLIENT_TRANSITIONS } from "@/lib/creator-validation";
+import { detectCountryFromBrowser, formatMoneyFromUsd } from "@/lib/format";
 import { initialsForName } from "@/lib/media";
 
 const STEPS = ["pending", "accepted", "in_progress", "completed"] as const;
@@ -50,6 +51,11 @@ export function ProjectTracker({ bookings }: { bookings: BookingLeadRecord[] }) 
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [message, setMessage] = useState("");
+  const [countryCode, setCountryCode] = useState("US");
+
+  useEffect(() => {
+    setCountryCode(detectCountryFromBrowser());
+  }, []);
 
   async function cancel(booking: BookingLeadRecord) {
     if (!window.confirm(`Cancel your request "${booking.subject}"?`)) return;
@@ -160,7 +166,7 @@ export function ProjectTracker({ bookings }: { bookings: BookingLeadRecord[] }) 
                 <p className="text-xs text-[#808080] flex items-center gap-1.5">
                   <CalendarDays className="w-3.5 h-3.5" />
                   Requested {formatDate(booking.created_at)} · Deadline {formatDate(booking.deadline)}
-                  {hasBudget && ` · Budget $${budgetNum.toFixed(2)}`}
+                  {hasBudget && ` · Budget ${formatMoneyFromUsd(budgetNum, { countryCode })}`}
                 </p>
               </div>
 

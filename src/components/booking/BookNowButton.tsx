@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
 
-export function bookingPathFor(serviceId: string) {
+function bookingPathFor(serviceId: string) {
   return `/dashboard/client/book/${serviceId}`;
 }
 

@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Clock, MessageSquare, Play, X } from "lucide-react";
 import type { BookingLeadRecord, BookingStatus } from "@/types/creator";
 import { CREATOR_TRANSITIONS } from "@/lib/creator-validation";
+import { detectCountryFromBrowser, formatMoneyFromUsd } from "@/lib/format";
 import { initialsForName } from "@/lib/media";
 
 async function parseResponse(response: Response) {
@@ -38,6 +39,11 @@ export function LeadsManager({ initialLeads }: { initialLeads: BookingLeadRecord
   const [leads, setLeads] = useState(initialLeads);
   const [busyId, setBusyId] = useState("");
   const [message, setMessage] = useState("");
+  const [countryCode, setCountryCode] = useState("US");
+
+  useEffect(() => {
+    setCountryCode(detectCountryFromBrowser());
+  }, []);
 
   async function updateStatus(lead: BookingLeadRecord, status: BookingStatus) {
     setBusyId(lead.id);
@@ -106,7 +112,7 @@ export function LeadsManager({ initialLeads }: { initialLeads: BookingLeadRecord
                 </p>
                 <p className="text-xs text-[#808080] flex flex-wrap gap-x-3 gap-y-1">
                   {lead.service?.title && <span>Service: {lead.service.title}</span>}
-                  {hasBudget && <span>Budget: ${budgetNum.toFixed(2)}</span>}
+                  {hasBudget && <span>Budget: {formatMoneyFromUsd(budgetNum, { countryCode })}</span>}
                   <span>Deadline: {formatDate(lead.deadline)}</span>
                 </p>
               </div>

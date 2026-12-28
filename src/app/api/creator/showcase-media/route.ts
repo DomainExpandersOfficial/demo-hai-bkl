@@ -22,10 +22,20 @@ export async function POST(request: Request) {
   const publicUrl = readText(body.public_url, 1000);
 
   if (!isUuid(showcaseId)) return badRequest("Invalid showcase id.");
-  if (mediaType !== "video") return badRequest("Showcase accepts videos only (WebM).");
+  if (mediaType !== "image" && mediaType !== "video") {
+    return badRequest("Showcase accepts WebP images and WebM videos only.");
+  }
   if (!storagePath || !publicUrl) return badRequest("Upload the media first.");
-  if (!storagePath.toLowerCase().endsWith('.webm') || !publicUrl.toLowerCase().includes('.webm')) {
-    return badRequest("Showcase videos must be in WebM format.");
+  const expectedExt = mediaType === "image" ? ".webp" : ".webm";
+  if (
+    !storagePath.toLowerCase().endsWith(expectedExt) ||
+    !publicUrl.toLowerCase().includes(expectedExt)
+  ) {
+    return badRequest(
+      mediaType === "image"
+        ? "Showcase images must be in WebP format."
+        : "Showcase videos must be in WebM format."
+    );
   }
 
   const db = await requireApiSupabase();

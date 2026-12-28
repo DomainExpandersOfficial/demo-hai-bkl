@@ -61,8 +61,7 @@ html {
   color: #000000;
 }
 
-.font-display,
-.font-tighttree {
+.font-display {
   font-family: var(--font-display), "Anton", Impact, sans-serif;
   letter-spacing: -0.01em;
 }
@@ -176,22 +175,6 @@ html {
   mask-image: linear-gradient(to left, #000 0%, #000 35%, transparent 100%);
 }
 
-@keyframes wc-pulse {
-  0% {
-    transform: scale(1);
-    opacity: 0.6;
-  }
-  70%,
-  100% {
-    transform: scale(2.4);
-    opacity: 0;
-  }
-}
-
-.wc-crew-pulse {
-  animation: wc-pulse 2.4s ease-out infinite;
-}
-
 /* Service card image zoom on hover */
 .wc-card-img {
   transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -223,7 +206,6 @@ html {
     animation-duration: 60s;
   }
   .wc-card-img,
-  .wc-crew-pulse,
   .wc-skeleton {
     animation: none;
     transition: none;

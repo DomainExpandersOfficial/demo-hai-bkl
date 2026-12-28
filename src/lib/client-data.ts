@@ -1,7 +1,6 @@
 import { createServerSupabaseClient, isServerSupabaseConfigured } from "@/lib/supabase/server";
 import { createPublicSupabaseClient } from "@/lib/supabase/public";
 import type { BookingLeadRecord, BookingReviewRecord } from "@/types/creator";
-import { initialsForName } from "@/lib/media";
 
 function safeNumber(value: unknown, fallback = 0) {
   const num = Number(value);
@@ -161,15 +160,4 @@ export async function getCreatorRatings(
     result.set(id, { rating: Math.round((sum / count) * 10) / 10, reviewCount: count });
   }
   return result;
-}
-
-/** Real rating derived only from verified completed-project reviews. */
-export async function getCreatorRating(creatorId: string) {
-  if (!creatorId) return { rating: 0, reviewCount: 0 };
-  const map = await getCreatorRatings([creatorId]);
-  return map.get(creatorId) ?? { rating: 0, reviewCount: 0 };
-}
-
-export function initialsForClient(name?: string | null) {
-  return initialsForName(name);
 }

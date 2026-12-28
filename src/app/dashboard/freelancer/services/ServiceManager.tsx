@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { CREATOR_CATEGORIES } from "@/types";
 import type { CreatorServiceRecord } from "@/types/creator";
 
@@ -13,6 +13,7 @@ type Draft = {
   category: string;
   price: string;
   delivery_days: string;
+  image_url: string;
   includes: string;
   is_active: boolean;
 };
@@ -24,6 +25,7 @@ const EMPTY_DRAFT: Draft = {
   category: "",
   price: "",
   delivery_days: "",
+  image_url: "",
   includes: "",
   is_active: true,
 };
@@ -58,6 +60,7 @@ export function ServiceManager({ initialServices }: { initialServices: CreatorSe
       category: draft.category,
       price: Number(draft.price),
       delivery_days: Number(draft.delivery_days),
+      image_url: draft.image_url.trim(),
       includes: draft.includes.split(",").map((item) => item.trim()).filter(Boolean),
       is_active: draft.is_active,
     };
@@ -229,6 +232,18 @@ export function ServiceManager({ initialServices }: { initialServices: CreatorSe
         </div>
 
         <label className="block space-y-2">
+          <span className="text-xs font-semibold text-[#b3b3b3]">Cover image URL <span className="font-normal text-[#666666]">(optional, 16:10 recommended)</span></span>
+          <input
+            type="url"
+            maxLength={1000}
+            value={draft.image_url}
+            onChange={(e) => setDraft({ ...draft, image_url: e.target.value })}
+            className={fieldClass}
+            placeholder="https://..."
+          />
+        </label>
+
+        <label className="block space-y-2">
           <span className="text-xs font-semibold text-[#b3b3b3]">What&apos;s included <span className="font-normal text-[#666666]">(comma separated)</span></span>
           <input
             value={draft.includes}
@@ -308,6 +323,7 @@ export function ServiceManager({ initialServices }: { initialServices: CreatorSe
                       category: service.category,
                       price: String(service.price),
                       delivery_days: String(service.delivery_days),
+                      image_url: service.image_url || "",
                       includes: Array.isArray(service.includes) ? service.includes.join(", ") : "",
                       is_active: service.is_active,
                     });

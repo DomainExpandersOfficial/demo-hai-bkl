@@ -63,9 +63,6 @@ export const BOOKING_STATUSES = [
   "cancelled",
 ] as const;
 
-/** Kept as an alias so older callers keep compiling. */
-export const LEAD_STATUSES = BOOKING_STATUSES;
-
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
 
 /** Mirrors the database transition trigger. Creator and client powers differ. */

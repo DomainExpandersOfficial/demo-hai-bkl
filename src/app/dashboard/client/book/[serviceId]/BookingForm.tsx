@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Send } from "lucide-react";
-import { detectCountryFromBrowser, formatMoneyFromUsd } from "@/lib/format";
+import { USD_TO_INR, detectCountryFromBrowser, formatMoneyFromUsd } from "@/lib/format";
 
 const FIELD =
   "w-full rounded-xl border border-[#333333] bg-[#080808] px-4 py-3 text-sm text-white outline-none focus:border-[#a974ff] placeholder:text-[#666666]";
@@ -37,12 +37,22 @@ export function BookingForm({
     setError("");
 
     const form = new FormData(event.currentTarget);
+    const rawBudget = String(form.get("budget") ?? "").trim();
+    const parsedBudget = rawBudget ? Number(rawBudget) : null;
+    // booking_leads.budget is stored in base USD across all dashboards and APIs.
+    const budgetUsd =
+      parsedBudget !== null && Number.isFinite(parsedBudget)
+        ? currency === "INR"
+          ? Math.round((parsedBudget / USD_TO_INR) * 100) / 100
+          : parsedBudget
+        : rawBudget;
+
     const payload = {
       creator_id: creator.id,
       service_id: service.id,
       subject: form.get("subject"),
       project_description: form.get("project_description"),
-      budget: form.get("budget"),
+      budget: budgetUsd,
       deadline: form.get("deadline"),
     };
 
@@ -115,7 +125,7 @@ export function BookingForm({
             type="number"
             min="0"
             step="0.01"
-            defaultValue={countryCode === "IN" ? Math.round((Number.isFinite(service.price) ? service.price : 0) * 83) : (Number.isFinite(service.price) ? service.price : 0)}
+            defaultValue={countryCode === "IN" ? Math.round((Number.isFinite(service.price) ? service.price : 0) * USD_TO_INR) : (Number.isFinite(service.price) ? service.price : 0)}
             className={FIELD}
           />
           <p className="text-[11px] text-[#808080]">Service base: {budgetLabel} (auto-converted by location).</p>
