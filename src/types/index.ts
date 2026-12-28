@@ -36,6 +36,7 @@ export interface Freelancer {
   equipment: string[];
   demos: { title: string; type: "video" | "photo"; thumbnail: string; duration?: string }[];
   avatarUrl: string;
+  createdAt?: string;
 }
 
 

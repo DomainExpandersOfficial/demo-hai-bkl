@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminSupabaseClient, isAdminSupabaseConfigured } from "@/lib/supabase/admin";
 import {
@@ -153,6 +154,10 @@ export async function POST(request: NextRequest) {
     name: displayName,
     role,
   });
+
+  if (role === "creator") {
+    revalidatePath("/", "layout");
+  }
 
   const response = NextResponse.json({
     ok: true,

@@ -17,12 +17,14 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { ServiceCard } from "@/components/ServiceCard";
+import { CreatorCard } from "@/components/CreatorCard";
 import { CREATOR_CATEGORIES, type Freelancer, type ServiceItem } from "@/types";
 import type { ShowcaseRecord } from "@/types/creator";
 import { detectCountryFromBrowser, formatMoneyFromUsd } from "@/lib/format";
 import { initialsForName, toWebPUrl } from "@/lib/media";
 
 type ServiceSort = "newest" | "price_asc" | "price_desc" | "rating";
+type CreatorSort = "newest" | "rating" | "name";
 
 export function ExploreClient({
   initialServices,
@@ -45,6 +47,10 @@ export function ExploreClient({
   );
 
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
+  const [selectedSkill, setSelectedSkill] = useState<string>("All");
+  const [selectedLocation, setSelectedLocation] = useState<string>("All");
+  const [minRating, setMinRating] = useState<number>(0);
+  const [creatorSort, setCreatorSort] = useState<CreatorSort>("newest");
   const [maxPrice, setMaxPrice] = useState<number>(priceCeiling);
   const [maxDeliveryDays, setMaxDeliveryDays] = useState<number>(30);
   const [sortBy, setSortBy] = useState<ServiceSort>("newest");
@@ -52,9 +58,11 @@ export function ExploreClient({
   const [showFilters, setShowFilters] = useState(false);
   const [view, setView] = useState<"services" | "showcase" | "creators">(initialView);
   const [countryCode, setCountryCode] = useState("US");
+  const [nowMs, setNowMs] = useState(0);
 
   useEffect(() => {
     setCountryCode(detectCountryFromBrowser());
+    setNowMs(Date.now());
     const params = new URLSearchParams(window.location.search);
     const v = params.get("view");
     if (v === "showcase" || v === "creators" || v === "services") {
@@ -116,34 +124,98 @@ export function ExploreClient({
     return matchCat && (!q || hay.includes(q));
   });
 
-  const filteredCreators = initialCreators.filter((creator) => {
+  const creatorLocations = useMemo(() => {
+    const unique = new Set<string>();
+    for (const c of initialCreators) {
+      const loc = (c.location ?? "").trim();
+      if (loc && loc.toLowerCase() !== "location not set") unique.add(loc);
+    }
+    return [...unique].sort((a, b) => a.localeCompare(b));
+  }, [initialCreators]);
+
+  const creatorSkills = useMemo(() => {
+    const unique = new Set<string>();
+    for (const c of initialCreators) {
+      if (!Array.isArray(c.skills)) continue;
+      for (const sk of c.skills) {
+        const clean = sk.trim();
+        if (clean) unique.add(clean);
+      }
+    }
+    return [...unique].sort((a, b) => a.localeCompare(b));
+  }, [initialCreators]);
+
+  const filteredCreators = useMemo(() => {
     const catLower = selectedCategory.toLowerCase();
-    const matchCat =
-      selectedCategory === "All" ||
-      (creator.category ?? "").toLowerCase() === catLower ||
-      (creator.role ?? "").toLowerCase().includes(catLower) ||
-      (creator.skills ?? []).some((sk) => sk.toLowerCase().includes(catLower));
-    const hay = [
-      creator.name,
-      creator.role,
-      creator.category,
-      creator.bio,
-      creator.location,
-      ...(creator.skills ?? []),
-    ]
-      .filter(Boolean)
-      .join(" ")
-      .toLowerCase();
-    return matchCat && (!q || hay.includes(q));
-  });
+    const skillLower = selectedSkill.toLowerCase();
+    const locLower = selectedLocation.toLowerCase();
+
+    const matches = initialCreators.filter((creator) => {
+      const matchCat =
+        selectedCategory === "All" ||
+        (creator.category ?? "").toLowerCase() === catLower ||
+        (creator.role ?? "").toLowerCase().includes(catLower) ||
+        (creator.skills ?? []).some((sk) => sk.toLowerCase().includes(catLower));
+
+      const matchSkill =
+        selectedSkill === "All" ||
+        (creator.skills ?? []).some((sk) => sk.trim().toLowerCase() === skillLower);
+
+      const rawLoc = (creator.location ?? "").trim().toLowerCase();
+      const matchLoc = selectedLocation === "All" || rawLoc === locLower;
+
+      const hasRating = (creator.reviewCount ?? 0) > 0 && Number.isFinite(Number(creator.rating));
+      const matchRating = minRating === 0 || (hasRating && Number(creator.rating) >= minRating);
+
+      const hay = [
+        creator.name,
+        creator.role,
+        creator.category,
+        creator.bio,
+        rawLoc === "location not set" ? "" : creator.location,
+        ...(creator.skills ?? []),
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+
+      return matchCat && matchSkill && matchLoc && matchRating && (!q || hay.includes(q));
+    });
+
+    const sorted = [...matches];
+    if (creatorSort === "rating") {
+      sorted.sort((a, b) => {
+        const ra = (a.reviewCount ?? 0) > 0 ? Number(a.rating ?? 0) : -1;
+        const rb = (b.reviewCount ?? 0) > 0 ? Number(b.rating ?? 0) : -1;
+        if (rb !== ra) return rb - ra;
+        return Number(b.reviewCount ?? 0) - Number(a.reviewCount ?? 0);
+      });
+    } else if (creatorSort === "name") {
+      sorted.sort((a, b) => (a.name ?? "").localeCompare(b.name ?? ""));
+    } else {
+      sorted.sort((a, b) => {
+        const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+        return tb - ta;
+      });
+    }
+    return sorted;
+  }, [initialCreators, selectedCategory, selectedSkill, selectedLocation, minRating, q, creatorSort]);
 
   const activeFilterCount =
     (selectedCategory !== "All" ? 1 : 0) +
     (view === "services" && maxPrice !== priceCeiling ? 1 : 0) +
-    (view === "services" && maxDeliveryDays !== 30 ? 1 : 0);
+    (view === "services" && maxDeliveryDays !== 30 ? 1 : 0) +
+    (view === "creators" && selectedSkill !== "All" ? 1 : 0) +
+    (view === "creators" && selectedLocation !== "All" ? 1 : 0) +
+    (view === "creators" && minRating > 0 ? 1 : 0);
 
   function clearFilters() {
     setSelectedCategory("All");
+    setSelectedSkill("All");
+    setSelectedLocation("All");
+    setMinRating(0);
+    setCreatorSort("newest");
     setMaxPrice(priceCeiling);
     setMaxDeliveryDays(30);
     setSortBy("newest");
@@ -261,6 +333,33 @@ export function ExploreClient({
                 Within {maxDeliveryDays} days <X className="w-3 h-3" />
               </button>
             )}
+            {view === "creators" && selectedSkill !== "All" && (
+              <button
+                type="button"
+                onClick={() => setSelectedSkill("All")}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs bg-[#161616] border border-[#a974ff]/40 text-[#decaff] hover:border-[#a974ff] cursor-pointer"
+              >
+                {selectedSkill} <X className="w-3 h-3" />
+              </button>
+            )}
+            {view === "creators" && selectedLocation !== "All" && (
+              <button
+                type="button"
+                onClick={() => setSelectedLocation("All")}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs bg-[#161616] border border-[#333] text-[#e5e5e5] hover:border-[#666] cursor-pointer"
+              >
+                {selectedLocation} <X className="w-3 h-3" />
+              </button>
+            )}
+            {view === "creators" && minRating > 0 && (
+              <button
+                type="button"
+                onClick={() => setMinRating(0)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs bg-[#161616] border border-[#333] text-[#e5e5e5] hover:border-[#666] cursor-pointer"
+              >
+                {minRating}+ ★ <X className="w-3 h-3" />
+              </button>
+            )}
             {(activeFilterCount > 0 || q) && (
               <button
                 type="button"
@@ -285,6 +384,21 @@ export function ExploreClient({
                   <option value="price_asc" className="bg-[#111] text-white">Price: Low to High</option>
                   <option value="price_desc" className="bg-[#111] text-white">Price: High to Low</option>
                   <option value="rating" className="bg-[#111] text-white">Top Rated</option>
+                </select>
+              </label>
+            )}
+            {view === "creators" && (
+              <label className="inline-flex items-center gap-2 rounded-xl border border-[#2a2a2a] bg-[#141414] px-3 py-2 text-xs text-[#a1a1aa] focus-within:border-[#a974ff]/70 transition">
+                <ArrowUpDown className="w-3.5 h-3.5 text-[#8a8a8a] shrink-0" />
+                <span className="sr-only">Sort creators</span>
+                <select
+                  value={creatorSort}
+                  onChange={(e) => setCreatorSort(e.target.value as CreatorSort)}
+                  className="bg-transparent text-xs font-medium text-white outline-none cursor-pointer pr-1"
+                >
+                  <option value="newest" className="bg-[#111] text-white">Newest creators</option>
+                  <option value="rating" className="bg-[#111] text-white">Highest rated</option>
+                  <option value="name" className="bg-[#111] text-white">Name: A–Z</option>
                 </select>
               </label>
             )}
@@ -340,7 +454,13 @@ export function ExploreClient({
                 <div className="px-5 py-4 border-b border-[#262626] flex items-center justify-between">
                   <div>
                     <p className="font-bold text-sm text-white">Filters</p>
-                    <p className="text-[11px] text-[#808080] mt-0.5">Refine freelance services</p>
+                    <p className="text-[11px] text-[#808080] mt-0.5">
+                      {view === "creators"
+                        ? "Refine creators"
+                        : view === "showcase"
+                          ? "Refine showcase"
+                          : "Refine freelance services"}
+                    </p>
                   </div>
                   <button
                     type="button"
@@ -448,12 +568,84 @@ export function ExploreClient({
                     </>
                   )}
 
+                  {view === "creators" && (
+                    <>
+                      {creatorSkills.length > 0 && (
+                        <div className="pt-5 border-t border-[#262626]">
+                          <p className="text-[11px] font-semibold uppercase tracking-widest text-[#9a9a9a] mb-2.5">
+                            Skill
+                          </p>
+                          <select
+                            value={selectedSkill}
+                            onChange={(e) => setSelectedSkill(e.target.value)}
+                            className="w-full rounded-xl border border-[#2a2a2a] bg-[#141414] px-3 py-2.5 text-sm text-white outline-none focus:border-[#a974ff]/70 cursor-pointer"
+                          >
+                            <option value="All" className="bg-[#111] text-white">All skills</option>
+                            {creatorSkills.map((sk) => (
+                              <option key={sk} value={sk} className="bg-[#111] text-white">
+                                {sk}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+
+                      {creatorLocations.length > 0 && (
+                        <div className="pt-5 border-t border-[#262626]">
+                          <div className="flex items-center gap-2 mb-2.5">
+                            <MapPin className="w-3.5 h-3.5 text-[#a974ff]" />
+                            <p className="text-[11px] font-semibold uppercase tracking-widest text-[#9a9a9a]">
+                              Location
+                            </p>
+                          </div>
+                          <select
+                            value={selectedLocation}
+                            onChange={(e) => setSelectedLocation(e.target.value)}
+                            className="w-full rounded-xl border border-[#2a2a2a] bg-[#141414] px-3 py-2.5 text-sm text-white outline-none focus:border-[#a974ff]/70 cursor-pointer"
+                          >
+                            <option value="All" className="bg-[#111] text-white">All locations</option>
+                            {creatorLocations.map((loc) => (
+                              <option key={loc} value={loc} className="bg-[#111] text-white">
+                                {loc}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+
+                      <div className="pt-5 border-t border-[#262626]">
+                        <div className="flex items-center gap-2 mb-2.5">
+                          <Star className="w-3.5 h-3.5 text-amber-400" />
+                          <p className="text-[11px] font-semibold uppercase tracking-widest text-[#9a9a9a]">
+                            Minimum rating
+                          </p>
+                        </div>
+                        <div className="grid grid-cols-4 gap-1.5">
+                          {[0, 3, 4, 4.5].map((value) => (
+                            <button
+                              key={value}
+                              type="button"
+                              onClick={() => setMinRating(value)}
+                              className={`rounded-lg border py-1.5 text-xs font-medium transition cursor-pointer ${
+                                minRating === value
+                                  ? "border-[#a974ff] bg-[#a974ff]/15 text-[#decaff]"
+                                  : "border-[#2a2a2a] bg-[#141414] text-[#b3b3b3] hover:text-white hover:border-[#444]"
+                              }`}
+                            >
+                              {value === 0 ? "Any" : `${value}+`}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </>
+                  )}
+
                   <button
                     type="button"
                     onClick={clearFilters}
                     className="w-full text-sm font-semibold text-[#cfcfcf] border border-[#333] rounded-xl py-2.5 hover:border-[#666] hover:text-white transition cursor-pointer"
                   >
-                    Reset filters
+                    Clear all filters
                   </button>
                 </div>
               </div>
@@ -494,92 +686,38 @@ export function ExploreClient({
               )
             ) : view === "creators" ? (
               filteredCreators.length === 0 ? (
-                <div className="rounded-2xl border border-[#262626] bg-[#0f0f0f] py-16 text-center space-y-3">
-                  <p className="text-white font-semibold">No creators match your filters</p>
-                  <p className="text-[#808080] text-sm max-w-md mx-auto">
-                    Try clearing your search or selecting another category to see all creators.
-                  </p>
+                <div className="rounded-2xl border border-white/[0.08] bg-[#111113] px-6 py-20 text-center space-y-4">
+                  <div className="mx-auto w-11 h-11 rounded-full bg-white/[0.05] border border-white/10 flex items-center justify-center text-[#8a8a8a]">
+                    <Search className="w-5 h-5" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <p className="text-white font-semibold text-base">No creators match your filters</p>
+                    <p className="text-[#8a8a8a] text-sm max-w-md mx-auto">
+                      Try a different keyword, skill, location, or reset your filters to view all creators.
+                    </p>
+                  </div>
                   <button
                     type="button"
                     onClick={clearFilters}
-                    className="text-sm font-semibold text-[#a974ff] hover:text-white cursor-pointer"
+                    className="inline-flex items-center justify-center rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2 text-xs font-semibold text-white hover:bg-white hover:text-black transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a974ff]"
                   >
-                    Clear filters
+                    Clear all filters
                   </button>
                 </div>
               ) : (
                 <div
                   className={`grid grid-cols-1 sm:grid-cols-2 ${
-                    showFilters ? "xl:grid-cols-3" : "xl:grid-cols-4"
-                  } gap-5`}
+                    showFilters ? "lg:grid-cols-2 xl:grid-cols-3" : "lg:grid-cols-3 xl:grid-cols-4"
+                  } gap-4`}
                 >
                   {filteredCreators.map((creator) => (
-                    <div
+                    <CreatorCard
                       key={creator.id}
-                      className="rounded-2xl border border-[#262626] bg-[#0f0f0f] p-5 space-y-4 hover:border-[#555555] transition-all duration-300 flex flex-col"
-                    >
-                      <div className="flex items-center gap-3">
-                        {creator.avatarUrl ? (
-                          <img
-                            src={creator.avatarUrl}
-                            alt={creator.name}
-                            loading="lazy"
-                            className="w-12 h-12 rounded-full object-cover border border-[#333333] shrink-0"
-                          />
-                        ) : (
-                          <span className="w-12 h-12 rounded-full bg-[#1b1340] text-[#a974ff] flex items-center justify-center text-sm font-black border border-[#3a2a60] shrink-0">
-                            {creator.initials}
-                          </span>
-                        )}
-                        <div className="min-w-0">
-                          <p className="text-sm font-bold text-white truncate">{creator.name}</p>
-                          <p className="text-[11px] text-[#999999] truncate">
-                            {creator.category || creator.role || "Freelance creator"}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center justify-between text-[11px] text-[#808080]">
-                        <span className="inline-flex items-center gap-1 truncate">
-                          <MapPin className="w-3 h-3 shrink-0" />
-                          {creator.location}
-                        </span>
-                        <span className="inline-flex items-center gap-1 text-[#f5c518] shrink-0">
-                          <Star className="w-3 h-3 fill-[#f5c518]" />
-                          <span className="text-white font-semibold">
-                            {(creator.reviewCount ?? 0) > 0
-                              ? (Number.isFinite(Number(creator.rating)) ? Number(creator.rating) : 0).toFixed(1)
-                              : "New"}
-                          </span>
-                        </span>
-                      </div>
-                      {Array.isArray(creator.skills) && creator.skills.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5">
-                          {creator.skills.slice(0, 3).map((skill) => (
-                            <span
-                              key={skill}
-                              className="text-[10px] px-2 py-1 rounded-md bg-[#161616] border border-[#2a2a2a] text-[#bdbdbd]"
-                            >
-                              {skill}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                      <div className="mt-auto pt-2 flex items-center justify-between gap-3">
-                        <Link
-                          href={`/freelancers/${creator.id}`}
-                          className="text-xs font-semibold text-[#a974ff] hover:text-white transition"
-                        >
-                          View profile →
-                        </Link>
-                        <Link
-                          href={`/messages?start_creator=${creator.id}`}
-                          prefetch={false}
-                          className="text-xs font-semibold text-[#b3b3b3] hover:text-white transition"
-                        >
-                          Message
-                        </Link>
-                      </div>
-                    </div>
+                      creator={creator}
+                      nowMs={nowMs}
+                      activeSkill={selectedSkill}
+                      onSkillClick={(sk) => setSelectedSkill((prev) => (prev === sk ? "All" : sk))}
+                    />
                   ))}
                 </div>
               )

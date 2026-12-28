@@ -35,9 +35,9 @@ export default async function ExplorePage() {
       id: profile.id,
       name,
       initials: initialsForName(name),
-      role: profile.headline || profile.category || "WellCraft Creator",
+      role: profile.headline || profile.category || "",
       category: profile.category || "",
-      location: profile.location || "Location not set",
+      location: profile.location || "",
       rating: rating.rating,
       reviewCount: rating.reviewCount,
       completedOrders: completedCounts.get(profile.id) ?? 0,
@@ -48,6 +48,7 @@ export default async function ExplorePage() {
       equipment: Array.isArray(profile.equipment) ? profile.equipment : [],
       demos: [],
       avatarUrl: profile.avatar_url || "",
+      createdAt: profile.created_at,
     };
   });
 
