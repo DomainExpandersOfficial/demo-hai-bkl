@@ -17,14 +17,16 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   if (!isAdminSupabaseConfigured()) {
+    console.error("[otp/send] Admin Supabase client is not configured.");
     return NextResponse.json(
-      { error: "Server auth is not configured. Add SUPABASE_SERVICE_ROLE_KEY to environment variables." },
+      { error: "Authentication service is temporarily unavailable." },
       { status: 503 }
     );
   }
   if (!isSmtpConfigured()) {
+    console.error("[otp/send] SMTP credentials are not configured.");
     return NextResponse.json(
-      { error: "Email OTP sender is not configured. Add SMTP_USER and SMTP_PASS to environment variables." },
+      { error: "Email delivery service is temporarily unavailable." },
       { status: 503 }
     );
   }
@@ -92,8 +94,9 @@ export async function POST(request: Request) {
   try {
     codeHash = hashOtpCode(email, code);
   } catch (err) {
+    console.error("[otp/send] Secret config error:", err instanceof Error ? err.message : err);
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "AUTH_SECRET is not configured." },
+      { error: "Authentication service is temporarily unavailable." },
       { status: 503 }
     );
   }

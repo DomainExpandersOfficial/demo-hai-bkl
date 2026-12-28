@@ -1,7 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { requireApiRole, requireApiSupabase } from "@/lib/api-auth";
-import { isUuid, readJsonObject, readText } from "@/lib/creator-validation";
+import { isUuid, readJsonObject, readSafeUrl, readText } from "@/lib/creator-validation";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +19,7 @@ export async function POST(request: Request) {
   const showcaseId = readText(body.showcase_id, 50);
   const mediaType = readText(body.media_type, 20);
   const storagePath = readText(body.storage_path, 500);
-  const publicUrl = readText(body.public_url, 1000);
+  const publicUrl = readSafeUrl(body.public_url, 1000);
 
   if (!isUuid(showcaseId)) return badRequest("Invalid showcase id.");
   if (mediaType !== "image" && mediaType !== "video") {

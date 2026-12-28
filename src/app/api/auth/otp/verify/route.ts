@@ -26,8 +26,9 @@ export async function POST(request: NextRequest) {
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!supabaseUrl || !supabaseAnonKey || !isAdminSupabaseConfigured()) {
+    console.error("[otp/verify] Supabase server auth env is incomplete.");
     return NextResponse.json(
-      { error: "Server auth is not configured. Check Supabase environment variables." },
+      { error: "Authentication service is temporarily unavailable." },
       { status: 503 }
     );
   }
@@ -54,8 +55,9 @@ export async function POST(request: NextRequest) {
   try {
     codeHash = hashOtpCode(email, code);
   } catch (err) {
+    console.error("[otp/verify] Secret config error:", err instanceof Error ? err.message : err);
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "AUTH_SECRET is not configured." },
+      { error: "Authentication service is temporarily unavailable." },
       { status: 503 }
     );
   }

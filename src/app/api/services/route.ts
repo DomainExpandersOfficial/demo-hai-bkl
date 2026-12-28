@@ -13,6 +13,7 @@ import {
   readPositiveInt,
   readPrice,
   readRequiredText,
+  readSafeUrl,
   readStringList,
   readText,
 } from "@/lib/creator-validation";
@@ -54,7 +55,7 @@ export async function POST(request: Request) {
       price,
       delivery_days: deliveryDays,
       is_active: readBoolean(body.is_active, true),
-      image_url: readText(body.image_url, 1000),
+      image_url: readSafeUrl(body.image_url, 1000),
       includes: readStringList(body.includes, 20, 120),
     })
     .select("id")

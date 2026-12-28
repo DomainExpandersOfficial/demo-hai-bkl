@@ -4,6 +4,18 @@ export function readText(value: unknown, max = 2000): string {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
 
+export function readSafeUrl(value: unknown, max = 1000): string {
+  const text = readText(value, max);
+  if (!text) return "";
+  try {
+    const parsed = new URL(text);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") return text;
+  } catch {
+    // Reject malformed URLs and non-http(s) schemes such as javascript:/data:.
+  }
+  return "";
+}
+
 export function readRequiredText(value: unknown, max: number, label: string) {
   const text = readText(value, max);
   if (!text) return { error: `${label} is required.` };

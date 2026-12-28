@@ -9,6 +9,7 @@ import {
   readPositiveInt,
   readPrice,
   readRequiredText,
+  readSafeUrl,
   readStringList,
   readText,
   isUuid,
@@ -55,7 +56,7 @@ export async function POST(request: Request) {
       price,
       delivery_days: deliveryDays,
       is_active: readBoolean(body.is_active, true),
-      image_url: readText(body.image_url, 1000),
+      image_url: readSafeUrl(body.image_url, 1000),
       includes: readStringList(body.includes, 20, 120),
     })
     .select("*")
@@ -95,7 +96,7 @@ export async function PATCH(request: Request) {
     patch.delivery_days = days;
   }
   if ("is_active" in body) patch.is_active = readBoolean(body.is_active, true);
-  if ("image_url" in body) patch.image_url = readText(body.image_url, 1000);
+  if ("image_url" in body) patch.image_url = readSafeUrl(body.image_url, 1000);
   if ("includes" in body) patch.includes = readStringList(body.includes, 20, 120);
 
   if (Object.keys(patch).length === 0) return badRequest("No valid fields to update.");

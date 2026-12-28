@@ -2,7 +2,7 @@ import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { requireApiRole, requireApiSupabase } from "@/lib/api-auth";
 import { getCreatorProfile } from "@/lib/creator-data";
-import { readBoolean, readCategory, readJsonObject, readStringList, readText } from "@/lib/creator-validation";
+import { readBoolean, readCategory, readJsonObject, readSafeUrl, readStringList, readText } from "@/lib/creator-validation";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +30,7 @@ export async function PUT(request: Request) {
     headline: readText(body.headline, 120),
     bio: readText(body.bio, 2000),
     location: readText(body.location, 100),
-    avatar_url: readText(body.avatar_url, 1000),
+    avatar_url: readSafeUrl(body.avatar_url, 1000),
     skills: readStringList(body.skills),
     equipment: readStringList(body.equipment),
     category: readCategory(body.category),
