@@ -158,22 +158,35 @@ export function HomeClient({
       <div
         ref={heroVisualRef}
         aria-hidden="true"
-        className="fixed inset-0 z-0 pointer-events-none will-change-[opacity]"
+        className="fixed inset-0 z-0 pointer-events-none will-change-[opacity] wc-hero-backdrop"
         style={{ opacity: 1 }}
       >
-        <img
-          ref={heroImgRef}
-          src="/images/hero-bg.webp"
-          alt=""
-          loading="eager"
-          decoding="sync"
-          fetchPriority="high"
-          onLoad={() => setBgReady(true)}
-          onError={() => setBgReady(true)}
-          className="w-full h-full object-cover opacity-70"
-        />
-        <div className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-black/65 to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black via-black/45 to-transparent" />
+        <div className="wc-hero-layer wc-hero-layer-dark absolute inset-0">
+          <img
+            ref={heroImgRef}
+            src="/images/hero-bg.webp"
+            alt=""
+            loading="eager"
+            decoding="sync"
+            fetchPriority="high"
+            onLoad={() => setBgReady(true)}
+            onError={() => setBgReady(true)}
+            className="wc-hero-img w-full h-full object-cover opacity-70"
+          />
+          <div className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-black/65 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black via-black/45 to-transparent" />
+        </div>
+        <div className="wc-hero-layer wc-hero-layer-light absolute inset-0">
+          <img
+            src="/images/hero-bg-light.webp"
+            alt=""
+            loading="eager"
+            decoding="async"
+            className="wc-hero-img w-full h-full object-cover"
+          />
+          <div className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-white/75 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[var(--bg)] via-[var(--bg)]/55 to-transparent" />
+        </div>
       </div>
 
       <div
@@ -184,10 +197,10 @@ export function HomeClient({
       {navbar}
       <main className="relative z-10 flex-1">
         {/* 1. FULL-BLEED EDITORIAL HERO */}
-        <section className="relative min-h-screen flex flex-col items-center justify-center">
-          <div className="wc-container relative z-10 flex flex-col items-center justify-center text-center pt-28 pb-32 gap-7 sm:gap-9 lg:pt-[108px] lg:pb-[68px] lg:gap-5">
-            <p className="wc-eyebrow lg:!text-[8.5px]">Creative production network</p>
-            <h1 className="font-display uppercase text-[var(--fg)] text-[clamp(3.75rem,12vw,11rem)] lg:text-[5rem] xl:text-[5.75rem] 2xl:text-[7rem] leading-[1.02] tracking-[-0.01em] drop-shadow-[0_4px_36px_rgba(0,0,0,0.4)]">
+        <section className="relative min-h-screen lg:min-h-0 flex flex-col items-center justify-center lg:justify-start wc-hero-section">
+          <div className="wc-container relative z-10 flex flex-col items-center justify-center text-center pt-28 pb-32 gap-7 sm:gap-9 lg:pt-[104px] lg:pb-8 lg:gap-5">
+            <p className={`wc-eyebrow lg:!text-[8.5px] ${bgReady ? "wc-hero-enter" : "opacity-0"}`}>Creative production network</p>
+            <h1 className={`font-display uppercase text-[var(--fg)] text-[clamp(3.75rem,12vw,11rem)] lg:text-[5rem] xl:text-[5.75rem] 2xl:text-[7rem] leading-[1.02] tracking-[-0.01em] drop-shadow-[0_4px_36px_rgba(0,0,0,0.4)] ${bgReady ? "wc-hero-enter wc-hero-enter-delay-1" : "opacity-0"}`}>
               Make
               <br />
               Dream
@@ -195,12 +208,12 @@ export function HomeClient({
               Shoots Work
             </h1>
 
-            <p className="text-base sm:text-lg lg:text-[13px] font-semibold text-[var(--fg)] max-w-[460px] lg:max-w-[330px] leading-snug">
+            <p className={`text-base sm:text-lg lg:text-[13px] font-semibold text-[var(--fg)] max-w-[460px] lg:max-w-[330px] leading-snug ${bgReady ? "wc-hero-enter wc-hero-enter-delay-2" : "opacity-0"}`}>
               WellCraft is the all-in-one creative production platform where brands
               and camera crews bring stories to life.
             </p>
 
-            <div className="flex w-full max-w-sm sm:max-w-none flex-col sm:flex-row items-center justify-center gap-3 lg:gap-2.5">
+            <div className={`flex w-full max-w-sm sm:max-w-none flex-col sm:flex-row items-center justify-center gap-3 lg:gap-2.5 ${bgReady ? "wc-hero-enter wc-hero-enter-delay-3" : "opacity-0"}`}>
               <Link href="/explore" className="wc-btn-outlined w-full sm:w-auto px-7 py-3.5 lg:!px-5 lg:!py-2.5 lg:!text-[11px]">
                 Browse talent
               </Link>
@@ -210,7 +223,7 @@ export function HomeClient({
             </div>
           </div>
 
-          <div ref={trustedRef} className="absolute inset-x-0 bottom-6 sm:bottom-10 lg:bottom-5 z-10 px-5">
+          <div ref={trustedRef} className="absolute inset-x-0 bottom-6 sm:bottom-10 lg:relative lg:inset-auto lg:w-full lg:pb-8 z-10 px-5">
             <div className="flex flex-wrap items-center justify-center gap-x-5 sm:gap-x-10 lg:gap-x-7 gap-y-2 text-[var(--fg)]/60">
               <span className="w-full sm:w-auto text-center text-[10px] sm:text-xs lg:text-[9px] font-medium tracking-[0.18em] uppercase text-[var(--fg)]/45">
                 Core crafts
@@ -266,7 +279,7 @@ export function HomeClient({
             </div>
           </div>
 
-          <div className="mt-10 sm:mt-12 relative w-full overflow-hidden border-y border-white/10 bg-black min-h-[540px] sm:min-h-[640px] lg:min-h-[700px]">
+          <div className="mt-10 sm:mt-12 relative w-full overflow-hidden border-y border-white/10 bg-black min-h-[540px] sm:min-h-[640px] lg:min-h-[700px] wc-dark-stage">
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
               {bgReady && freelancers.map((creator, idx) =>
                 creator.avatarUrl ? (
