@@ -1,7 +1,8 @@
-import type { Metadata, Viewport } from "next";
+﻿import type { Metadata, Viewport } from "next";
 import { Anton, Inter } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/components/AuthContext";
+import { ThemeProvider } from "@/components/ThemeProvider";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -33,9 +34,9 @@ function resolveSiteUrl() {
 
 const siteUrl = resolveSiteUrl();
 
-const siteTitle = "WellCraft — Hire video shooters, reel editors & photo pros";
+const siteTitle = "WellCraft - Hire video shooters, reel editors & photo pros";
 const siteDescription =
-  "WellCraft is the creative production network where brands book vetted 4K shooters, Reel editors, colorists and photo retouchers — with real bookings, status tracking and verified reviews in one place.";
+  "WellCraft is the creative production network where brands book vetted 4K shooters, Reel editors, colorists and photo retouchers - with real bookings, status tracking and verified reviews in one place.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -83,15 +84,36 @@ export const viewport: Viewport = {
   themeColor: "#000000",
 };
 
+const themeInitScript = `
+(() => {
+  try {
+    const key = 'wc-theme';
+    const stored = localStorage.getItem(key);
+    const theme = stored === 'light' || stored === 'dark'
+      ? stored
+      : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    const root = document.documentElement;
+    root.dataset.theme = theme;
+    root.classList.toggle('dark', theme === 'dark');
+    root.style.colorScheme = theme;
+  } catch {}
+})();
+`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${anton.variable} bg-black`}>
-      <body className="min-h-screen flex flex-col bg-black text-white antialiased overflow-x-clip">
-        <AuthProvider>{children}</AuthProvider>
+    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${anton.variable}`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
+      <body className="min-h-screen flex flex-col antialiased overflow-x-clip bg-[var(--bg)] text-[var(--fg)]">
+        <ThemeProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

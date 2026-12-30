@@ -69,7 +69,7 @@ function DisciplineRow({
         onPointerLeave={() => setHovered(false)}
         onFocus={() => setHovered(true)}
         onBlur={() => setHovered(false)}
-        className="font-display uppercase text-[clamp(3.25rem,11vw,10rem)] leading-[1.02] text-[#6e6e6e] hover:text-white focus-visible:text-white transition-colors duration-200 relative z-10 pr-4"
+        className="font-display uppercase text-[clamp(3.25rem,11vw,10rem)] leading-[1.02] text-[var(--subtle)] hover:text-[var(--fg)] focus-visible:text-[var(--fg)] transition-colors duration-200 relative z-10 pr-4"
       >
         {name}
       </Link>
@@ -185,9 +185,9 @@ export function HomeClient({
       <main className="relative z-10 flex-1">
         {/* 1. FULL-BLEED EDITORIAL HERO */}
         <section className="relative min-h-screen flex flex-col items-center justify-center">
-          <div className="wc-container relative z-10 flex flex-col items-center justify-center text-center pt-28 pb-32 gap-7 sm:gap-9">
-            <p className="wc-eyebrow">Creative production network</p>
-            <h1 className="font-display uppercase text-white text-[clamp(3.75rem,12vw,11rem)] leading-[1.02] tracking-[-0.01em] drop-shadow-[0_4px_36px_rgba(0,0,0,0.4)]">
+          <div className="wc-container relative z-10 flex flex-col items-center justify-center text-center pt-28 pb-32 gap-7 sm:gap-9 lg:pt-[108px] lg:pb-[68px] lg:gap-5">
+            <p className="wc-eyebrow lg:!text-[8.5px]">Creative production network</p>
+            <h1 className="font-display uppercase text-[var(--fg)] text-[clamp(3.75rem,12vw,11rem)] lg:text-[5rem] xl:text-[5.75rem] 2xl:text-[7rem] leading-[1.02] tracking-[-0.01em] drop-shadow-[0_4px_36px_rgba(0,0,0,0.4)]">
               Make
               <br />
               Dream
@@ -195,31 +195,31 @@ export function HomeClient({
               Shoots Work
             </h1>
 
-            <p className="text-base sm:text-lg font-semibold text-white max-w-[460px] leading-snug">
+            <p className="text-base sm:text-lg lg:text-[13px] font-semibold text-[var(--fg)] max-w-[460px] lg:max-w-[330px] leading-snug">
               WellCraft is the all-in-one creative production platform where brands
               and camera crews bring stories to life.
             </p>
 
-            <div className="flex w-full max-w-sm sm:max-w-none flex-col sm:flex-row items-center justify-center gap-3">
-              <Link href="/explore" className="wc-btn-outlined w-full sm:w-auto px-7 py-3.5">
+            <div className="flex w-full max-w-sm sm:max-w-none flex-col sm:flex-row items-center justify-center gap-3 lg:gap-2.5">
+              <Link href="/explore" className="wc-btn-outlined w-full sm:w-auto px-7 py-3.5 lg:!px-5 lg:!py-2.5 lg:!text-[11px]">
                 Browse talent
               </Link>
-              <Link href="/auth?mode=signup" className="wc-btn-primary w-full sm:w-auto px-7 py-3.5">
+              <Link href="/auth?mode=signup" className="wc-btn-primary w-full sm:w-auto px-7 py-3.5 lg:!px-5 lg:!py-2.5 lg:!text-[11px]">
                 Get started
               </Link>
             </div>
           </div>
 
-          <div ref={trustedRef} className="absolute inset-x-0 bottom-6 sm:bottom-10 z-10 px-5">
-            <div className="flex flex-wrap items-center justify-center gap-x-5 sm:gap-x-10 gap-y-2 text-white/60">
-              <span className="w-full sm:w-auto text-center text-[10px] sm:text-xs font-medium tracking-[0.18em] uppercase text-white/45">
+          <div ref={trustedRef} className="absolute inset-x-0 bottom-6 sm:bottom-10 lg:bottom-5 z-10 px-5">
+            <div className="flex flex-wrap items-center justify-center gap-x-5 sm:gap-x-10 lg:gap-x-7 gap-y-2 text-[var(--fg)]/60">
+              <span className="w-full sm:w-auto text-center text-[10px] sm:text-xs lg:text-[9px] font-medium tracking-[0.18em] uppercase text-[var(--fg)]/45">
                 Core crafts
               </span>
               {["REEL EDITING", "4K CINEMA", "COLOR GRADING", "PHOTO RETOUCH", "WEDDING FILM"].map(
                 (craft) => (
                   <span
                     key={craft}
-                    className="text-[10px] sm:text-sm font-black tracking-[0.14em] sm:tracking-[0.18em] uppercase"
+                    className="text-[10px] sm:text-sm lg:text-[10px] font-black tracking-[0.14em] sm:tracking-[0.18em] uppercase"
                   >
                     {craft}
                   </span>
@@ -234,10 +234,10 @@ export function HomeClient({
           <div className="wc-container grid lg:grid-cols-12 gap-8 lg:gap-10 items-end">
             <div className="lg:col-span-5 space-y-5">
               <p className="wc-eyebrow">Top creators</p>
-              <h2 className="text-[clamp(2rem,4vw,3.8rem)] font-black leading-[1.04] tracking-[-0.02em] text-white max-w-xl">
+              <h2 className="text-[clamp(2rem,4vw,3.8rem)] font-black leading-[1.04] tracking-[-0.02em] text-[var(--fg)] max-w-xl">
                 Meet the crew brands trust
               </h2>
-              <p className="text-[#b3b3b3] text-sm sm:text-base leading-relaxed max-w-lg">
+              <p className="text-[var(--muted)] text-sm sm:text-base leading-relaxed max-w-lg">
                 Discover top-ranked creators, see real work, and start a conversation before you book.
               </p>
               <div className="flex flex-wrap gap-3 pt-1">
@@ -250,16 +250,16 @@ export function HomeClient({
             </div>
             <div className="lg:col-span-7 flex lg:justify-end">
               <div className="grid grid-cols-3 gap-3 w-full max-w-md">
-                <div className="rounded-xl border border-[#262626] bg-[#0f0f0f] p-3">
-                  <p className="text-lg font-black text-white">{String(freelancers.length || 0).padStart(2, "0")}</p>
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3">
+                  <p className="text-lg font-black text-[var(--fg)]">{String(freelancers.length || 0).padStart(2, "0")}</p>
                   <p className="text-[10px] uppercase tracking-[0.12em] text-[#8a8a8a] mt-1">Top creators</p>
                 </div>
-                <div className="rounded-xl border border-[#262626] bg-[#0f0f0f] p-3">
-                  <p className="text-lg font-black text-white">Real</p>
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3">
+                  <p className="text-lg font-black text-[var(--fg)]">Real</p>
                   <p className="text-[10px] uppercase tracking-[0.12em] text-[#8a8a8a] mt-1">Work samples</p>
                 </div>
-                <div className="rounded-xl border border-[#262626] bg-[#0f0f0f] p-3">
-                  <p className="text-lg font-black text-white">Direct</p>
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3">
+                  <p className="text-lg font-black text-[var(--fg)]">Direct</p>
                   <p className="text-[10px] uppercase tracking-[0.12em] text-[#8a8a8a] mt-1">Messaging</p>
                 </div>
               </div>
@@ -282,7 +282,7 @@ export function HomeClient({
                   />
                 ) : null
               )}
-              <div className="absolute -top-28 -left-20 h-[28rem] w-[28rem] rounded-full bg-[#a974ff]/15 blur-[110px]" />
+              <div className="absolute -top-28 -left-20 h-[28rem] w-[28rem] rounded-full bg-[var(--accent)]/15 blur-[110px]" />
               <div className="absolute -bottom-24 right-10 h-[28rem] w-[28rem] rounded-full bg-[#30f1c7]/10 blur-[110px]" />
               <div className="absolute inset-0 bg-[radial-gradient(ellipse_85%_80%_at_65%_45%,transparent_0%,rgba(0,0,0,0.45)_62%,rgba(0,0,0,0.92)_100%)]" />
             </div>
@@ -315,13 +315,13 @@ export function HomeClient({
             <div className="wc-container relative z-20 min-h-[540px] sm:min-h-[640px] lg:min-h-[700px] py-8 sm:py-12 flex flex-col justify-between">
               {!featuredCreator ? (
                 <div className="flex-1 flex flex-col items-start justify-center max-w-xl gap-5">
-                  <span className="inline-flex items-center rounded-full border border-white/15 bg-black/35 backdrop-blur-md px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/75">
+                  <span className="inline-flex items-center rounded-full border border-white/15 bg-black/35 backdrop-blur-md px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--fg)]/75">
                     No creators yet
                   </span>
-                  <h3 className="font-display uppercase text-[clamp(2.5rem,6vw,5rem)] leading-[1.02] text-white">
+                  <h3 className="font-display uppercase text-[clamp(2.5rem,6vw,5rem)] leading-[1.02] text-[var(--fg)]">
                     Roster opening soon
                   </h3>
-                  <p className="text-sm sm:text-base text-[#b3b3b3] leading-relaxed max-w-md">
+                  <p className="text-sm sm:text-base text-[var(--muted)] leading-relaxed max-w-md">
                     Creator profiles appear here automatically once real creators sign up and publish their studio details.
                   </p>
                   <div className="flex flex-wrap gap-2.5 pt-1">
@@ -332,10 +332,10 @@ export function HomeClient({
               ) : (
                 <>
                   <div className="flex items-center gap-3">
-                    <span className="inline-flex items-center rounded-full border border-white/15 bg-black/35 backdrop-blur-md px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/85">
+                    <span className="inline-flex items-center rounded-full border border-white/15 bg-black/35 backdrop-blur-md px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--fg)]/85">
                       Top Performer #{String(safeActiveIdx + 1).padStart(2, "0")}
                     </span>
-                    <span className="text-xs text-white/60 hidden sm:inline">
+                    <span className="text-xs text-[var(--fg)]/60 hidden sm:inline">
                       {(featuredCreator.reviewCount ?? 0) > 0
                         ? `${(Number.isFinite(Number(featuredCreator.rating)) ? Number(featuredCreator.rating) : 0).toFixed(1)} rating`
                         : "New on WellCraft"}
@@ -350,10 +350,10 @@ export function HomeClient({
                       const topSkill = Array.isArray(featuredCreator.skills) ? featuredCreator.skills[0] : "";
                       return (
                         <div className="max-w-xl">
-                          <p className="text-[11px] uppercase tracking-[0.18em] text-white/55 mb-2.5">Featured creator</p>
-                          <h3 className="font-display uppercase text-[clamp(2.75rem,6.5vw,5.75rem)] leading-[1.02] text-white">
+                          <p className="text-[11px] uppercase tracking-[0.18em] text-[var(--fg)]/55 mb-2.5">Featured creator</p>
+                          <h3 className="font-display uppercase text-[clamp(2.75rem,6.5vw,5.75rem)] leading-[1.02] text-[var(--fg)]">
                             {firstName}
-                            <span className="block text-white/70">{restName}</span>
+                            <span className="block text-[var(--fg)]/70">{restName}</span>
                           </h3>
                           <p className="mt-4 text-sm sm:text-base text-[#d4d4d4] max-w-md leading-relaxed">
                             {topSkill || "Top creator"} based in {featuredCreator.location || "India"}. Trusted for quality delivery and clean communication.
@@ -377,11 +377,11 @@ export function HomeClient({
                             onFocus={() => setActiveCreatorIdx(idx)}
                             className={`group text-left pb-1.5 border-b transition-colors cursor-pointer ${
                               idx === safeActiveIdx
-                                ? "border-[#a974ff] text-white"
-                                : "border-transparent text-white/45 hover:text-white/80 hover:border-white/30"
+                                ? "border-[#a974ff] text-[var(--fg)]"
+                                : "border-transparent text-[var(--fg)]/45 hover:text-[var(--fg)]/80 hover:border-white/30"
                             }`}
                           >
-                            <span className={`block text-[10px] font-semibold tabular-nums tracking-[0.14em] ${idx === safeActiveIdx ? "text-[#a974ff]" : "text-white/35"}`}>
+                            <span className={`block text-[10px] font-semibold tabular-nums tracking-[0.14em] ${idx === safeActiveIdx ? "text-[var(--accent)]" : "text-[var(--fg)]/35"}`}>
                               {String(idx + 1).padStart(2, "0")}
                             </span>
                             <span className="text-xs font-medium whitespace-nowrap">
@@ -403,7 +403,7 @@ export function HomeClient({
           <div className="grid lg:grid-cols-12 gap-12 lg:gap-16 items-start">
             <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-6">
               <p className="wc-eyebrow">Why trust WellCraft</p>
-              <h2 className="text-[clamp(2.2rem,4.2vw,3.9rem)] font-black leading-[1.03] tracking-[-0.025em] text-white">
+              <h2 className="text-[clamp(2.2rem,4.2vw,3.9rem)] font-black leading-[1.03] tracking-[-0.025em] text-[var(--fg)]">
                 Built for serious creative work
               </h2>
               <p className="text-base text-[#a6a6a6] leading-relaxed max-w-md">
@@ -418,7 +418,7 @@ export function HomeClient({
               </div>
             </div>
 
-            <ol className="lg:col-span-7 divide-y divide-[#262626] border-y border-[#262626]">
+            <ol className="lg:col-span-7 divide-y divide-[#262626] border-y border-[var(--border)]">
               {[
                 {
                   title: "Verified creator profiles",
@@ -441,11 +441,11 @@ export function HomeClient({
                   key={item.title}
                   className="group py-8 sm:py-10 grid grid-cols-12 gap-4 sm:gap-6 items-baseline transition-colors hover:border-[#4d4d4d]"
                 >
-                  <span className="col-span-2 sm:col-span-2 font-display text-3xl sm:text-5xl leading-none text-[#4d4d4d] group-hover:text-[#a974ff] transition-colors tabular-nums">
+                  <span className="col-span-2 sm:col-span-2 font-display text-3xl sm:text-5xl leading-none text-[#4d4d4d] group-hover:text-[var(--accent)] transition-colors tabular-nums">
                     0{idx + 1}
                   </span>
                   <div className="col-span-10 sm:col-span-10 space-y-2 transition-transform duration-300 group-hover:translate-x-1">
-                    <h3 className="text-xl sm:text-2xl font-extrabold tracking-[-0.015em] text-white leading-snug">
+                    <h3 className="text-xl sm:text-2xl font-extrabold tracking-[-0.015em] text-[var(--fg)] leading-snug">
                       {item.title}
                     </h3>
                     <p className="text-sm sm:text-base text-[#9a9a9a] leading-relaxed max-w-xl">
@@ -462,10 +462,10 @@ export function HomeClient({
         <section className="wc-container py-20 lg:py-24">
           <div className="max-w-md space-y-4">
             <p className="wc-eyebrow">The work we do</p>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-white leading-tight">
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-[var(--fg)] leading-tight">
               Who&apos;s shooting with WellCraft?
             </h2>
-            <p className="text-base text-[#b3b3b3] leading-relaxed">
+            <p className="text-base text-[var(--muted)] leading-relaxed">
               Go behind the scenes across our highest-demand video editing, cinema
               production, and commercial retouching pipelines.
             </p>
@@ -487,10 +487,10 @@ export function HomeClient({
         <section className="border-t border-[#1f1f1f] pt-16">
           <div className="wc-container text-center mb-10">
             <p className="wc-eyebrow mb-3">Client reviews</p>
-            <h2 className="text-3xl sm:text-4xl font-black text-white">
+            <h2 className="text-3xl sm:text-4xl font-black text-[var(--fg)]">
               Reviews from completed projects
             </h2>
-            <p className="text-sm text-[#808080] mt-3">
+            <p className="text-sm text-[var(--subtle)] mt-3">
               Verified feedback from clients who finished a booking
             </p>
           </div>
@@ -509,7 +509,7 @@ export function HomeClient({
               style={reviews.length === 0 ? undefined : { animationDuration: marqueeDuration }}
             >
               {reviews.length === 0 ? (
-                <p className="text-sm text-[#808080] text-center px-4">
+                <p className="text-sm text-[var(--subtle)] text-center px-4">
                   No completed-project reviews yet. Reviews appear here after a client
                   reviews a finished booking.
                 </p>
@@ -532,7 +532,7 @@ export function HomeClient({
                           className="w-[300px] sm:w-[440px] pr-10 sm:pr-24 shrink-0"
                         >
                           <article className="flex flex-col items-center text-center">
-                            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#1a1a1a] border border-[#333333] flex items-center justify-center text-lg font-black text-white">
+                            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#1a1a1a] border border-[var(--border-strong)] flex items-center justify-center text-lg font-black text-[var(--fg)]">
                               {initials}
                             </div>
                             <blockquote className="mt-6">
@@ -544,10 +544,10 @@ export function HomeClient({
                                   />
                                 ))}
                               </div>
-                              <p className="text-xl sm:text-2xl font-extrabold leading-[1.2] text-white mt-3">
+                              <p className="text-xl sm:text-2xl font-extrabold leading-[1.2] text-[var(--fg)] mt-3">
                                 &ldquo;{review.comment || "Completed project reviewed."}&rdquo;
                               </p>
-                              <footer className="mt-5 text-sm text-[#999999]">
+                              <footer className="mt-5 text-sm text-[var(--subtle)]">
                                 — {clientName}{reviewDate ? ` · ${reviewDate}` : ""}
                               </footer>
                             </blockquote>

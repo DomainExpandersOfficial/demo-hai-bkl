@@ -47,14 +47,14 @@ export function Footer() {
   const [openSection, setOpenSection] = useState<string | null>(null);
 
   return (
-    <footer className="bg-black text-white mt-auto">
+    <footer className="bg-[var(--bg)] text-[var(--fg)] mt-auto border-t border-[var(--border)]">
       <div className="wc-container pt-16 pb-10">
-        <div className="mb-14 border-b border-[#262626] pb-12">
-          <p className="text-[clamp(2.75rem,7vw,5rem)] font-black leading-none tracking-[-0.06em] text-white">
-            wellcraft<span className="text-[#a974ff]">.</span>
+        <div className="mb-14 border-b border-[var(--border)] pb-12">
+          <p className="text-[clamp(2.75rem,7vw,5rem)] font-black leading-none tracking-[-0.06em] text-[var(--fg)]">
+            wellcraft<span className="text-[var(--accent)]">.</span>
           </p>
-          <p className="mt-4 text-sm text-[#8c8c8c]">
-            Creative production, without the chaos.
+          <p className="mt-4 text-sm text-[var(--subtle)] max-w-md">
+            Creative production, without the chaos. Book trusted creators with clarity and confidence.
           </p>
         </div>
 
@@ -62,14 +62,14 @@ export function Footer() {
         <div className="hidden lg:grid grid-cols-4 gap-8 pb-16">
           {FOOTER_COLUMNS.map((col) => (
             <div key={col.title}>
-              <h2 className="text-base font-medium text-white mb-6">{col.title}</h2>
-              <ul className="space-y-6 text-base text-[#808080]">
+              <h2 className="text-base font-medium text-[var(--fg)] mb-6">{col.title}</h2>
+              <ul className="space-y-4 text-[15px] text-[var(--subtle)]">
                 {col.links.map((link) => (
                   <li key={link.label}>
                     <Link
                       href={link.href}
                       prefetch={link.href.startsWith("/dashboard/") || link.href.startsWith("/messages") ? false : undefined}
-                      className="hover:text-[#f2f2f2] transition-colors focus-visible:ring-2 focus-visible:ring-[#a974ff] focus-visible:ring-offset-black"
+                      className="hover:text-[var(--fg)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a974ff] rounded-sm"
                     >
                       {link.label}
                     </Link>
@@ -81,7 +81,7 @@ export function Footer() {
         </div>
 
         {/* Mobile collapsible accordions */}
-        <div className="lg:hidden divide-y divide-[#262626] border-t border-b border-[#262626] mb-10">
+        <div className="lg:hidden divide-y divide-[var(--border)] border-t border-b border-[var(--border)] mb-10">
           {FOOTER_COLUMNS.map((col) => {
             const isOpen = openSection === col.title;
             return (
@@ -90,7 +90,7 @@ export function Footer() {
                   type="button"
                   onClick={() => setOpenSection(isOpen ? null : col.title)}
                   aria-expanded={isOpen}
-                  className="w-full py-5 flex items-center justify-between text-lg font-medium text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a974ff] focus-visible:ring-offset-black"
+                  className="w-full py-5 flex items-center justify-between text-lg font-medium text-[var(--fg)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a974ff] rounded-sm"
                 >
                   <span>{col.title}</span>
                   <ChevronDown
@@ -100,13 +100,13 @@ export function Footer() {
                   />
                 </button>
                 {isOpen && (
-                  <ul className="space-y-4 pb-6 text-base text-[#808080]">
+                  <ul className="space-y-4 pb-6 text-base text-[var(--subtle)]">
                     {col.links.map((link) => (
                       <li key={link.label}>
                         <Link
                           href={link.href}
                           prefetch={link.href.startsWith("/dashboard/") || link.href.startsWith("/messages") ? false : undefined}
-                          className="hover:text-white transition-colors focus-visible:ring-2 focus-visible:ring-[#a974ff] focus-visible:ring-offset-black"
+                          className="hover:text-[var(--fg)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a974ff] rounded-sm"
                         >
                           {link.label}
                         </Link>
@@ -120,12 +120,12 @@ export function Footer() {
         </div>
 
         {/* Bottom row matching Glimmer */}
-        <div className="border-t border-[#262626] pt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-sm text-[#808080]">
+        <div className="border-t border-[var(--border)] pt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-sm text-[var(--subtle)]">
           <div className="flex items-center gap-3">
-            <Aperture className="w-5 h-5 text-white shrink-0" />
+            <Aperture className="w-5 h-5 text-[var(--fg)] shrink-0" />
             <span>© {new Date().getFullYear()} WellCraft Production Network.</span>
           </div>
-          <div className="flex flex-wrap items-center gap-5 text-xs uppercase tracking-widest text-[#8c8c8c]">
+          <div className="flex flex-wrap items-center gap-5 text-xs uppercase tracking-widest text-[var(--subtle)]">
             <span>Mumbai</span>
             <span>Delhi NCR</span>
             <span>Bengaluru</span>

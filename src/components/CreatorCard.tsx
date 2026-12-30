@@ -154,10 +154,10 @@ export function CreatorCard({
       )}
 
       {/* Bottom: View Profile cue + independent Message action */}
-      <div className="mt-auto pt-3.5 border-t border-white/[0.07] flex items-center justify-between gap-2">
+      <div className="mt-auto pt-3.5 border-t border-[var(--border)] flex items-center justify-between gap-2">
         <span
           aria-hidden="true"
-          className="text-xs font-semibold text-[#a974ff] transition-colors duration-200 group-hover:text-[#ccb0ff] whitespace-nowrap"
+          className="text-xs font-semibold text-[var(--accent)] transition-colors duration-200 group-hover:opacity-80 whitespace-nowrap"
         >
           View Profile →
         </span>
@@ -165,7 +165,7 @@ export function CreatorCard({
           href={`/messages?start_creator=${creator.id}`}
           prefetch={false}
           onClick={(event) => event.stopPropagation()}
-          className="relative z-10 inline-flex items-center justify-center rounded-lg border border-white/[0.12] bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-[#d4d4dc] hover:bg-white/[0.1] hover:border-white/25 hover:text-white transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a974ff] whitespace-nowrap"
+          className="relative z-10 inline-flex items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--elevated)] px-3 py-1.5 text-xs font-medium text-[var(--muted)] hover:bg-[var(--surface)] hover:border-[var(--border-strong)] hover:text-[var(--fg)] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a974ff] whitespace-nowrap"
         >
           Message
         </Link>

@@ -19,7 +19,7 @@ import {
 type AuthMode = "login" | "signup";
 
 const INPUT_CLASS =
-  "w-full px-4 py-3 rounded-xl bg-[#111111] border border-[#2a2a2a] text-sm text-white placeholder:text-[#5c5c5c] focus:outline-none focus:border-[#a974ff] focus:ring-2 focus:ring-[#a974ff]/20 transition";
+  "w-full px-4 py-3 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-sm text-[var(--fg)] placeholder:text-[var(--subtle)] focus:outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20 transition";
 
 export function AuthForm({
   initialMode = "login",
@@ -173,12 +173,12 @@ export function AuthForm({
   }
 
   return (
-    <div className="min-h-screen bg-black text-white grid lg:grid-cols-12">
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--fg)] grid lg:grid-cols-12">
       {/* Left editorial panel */}
       <aside className="hidden lg:flex lg:col-span-5 relative flex-col justify-between p-12 border-r border-[#1f1f1f] overflow-hidden">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-[#a974ff]/15 blur-[110px]"
+          className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-[var(--accent)]/15 blur-[110px]"
         />
         <div
           aria-hidden="true"
@@ -186,7 +186,7 @@ export function AuthForm({
         />
 
         <div className="relative z-10">
-          <Link href="/" className="inline-flex items-center gap-2 text-sm text-[#999999] hover:text-white transition">
+          <Link href="/" className="inline-flex items-center gap-2 text-sm text-[var(--subtle)] hover:text-[var(--fg)] transition">
             <ArrowLeft className="w-4 h-4" />
             Back to WellCraft
           </Link>
@@ -196,7 +196,7 @@ export function AuthForm({
           <p className="wc-eyebrow">Passwordless Email OTP</p>
           <h1 className="font-display uppercase text-6xl leading-[0.98] tracking-[-0.01em]">
             Sign in with a
-            <span className="block text-[#a974ff]">6-digit code</span>
+            <span className="block text-[var(--accent)]">6-digit code</span>
           </h1>
           <p className="text-sm text-[#a6a6a6] leading-relaxed max-w-sm">
             No passwords to remember or leak. Every login and signup is verified with a one-time code sent straight to your inbox.
@@ -208,7 +208,7 @@ export function AuthForm({
               One-time 6-digit codes, auto-expired in 10 min
             </li>
             <li className="flex items-center gap-3">
-              <Sparkles className="w-4 h-4 text-[#a974ff] shrink-0" />
+              <Sparkles className="w-4 h-4 text-[var(--accent)] shrink-0" />
               Encrypted JWT sessions powered by Auth.js
             </li>
             <li className="flex items-center gap-3">
@@ -227,21 +227,21 @@ export function AuthForm({
       <main className="lg:col-span-7 flex flex-col justify-center px-5 py-12 sm:px-10">
         <div className="w-full max-w-md mx-auto space-y-6">
           <div className="lg:hidden">
-            <Link href="/" className="inline-flex items-center gap-2 text-sm text-[#999999] hover:text-white transition">
+            <Link href="/" className="inline-flex items-center gap-2 text-sm text-[var(--subtle)] hover:text-[var(--fg)] transition">
               <ArrowLeft className="w-4 h-4" />
               Back to WellCraft
             </Link>
           </div>
 
           <div className="space-y-2">
-            <h2 className="text-2xl sm:text-3xl font-black tracking-[-0.02em] text-white">
+            <h2 className="text-2xl sm:text-3xl font-black tracking-[-0.02em] text-[var(--fg)]">
               {step === "otp"
                 ? "Enter your 6-digit code"
                 : mode === "signup"
                   ? "Create your account"
                   : "Welcome back"}
             </h2>
-            <p className="text-sm text-[#999999]">
+            <p className="text-sm text-[var(--subtle)]">
               {step === "otp"
                 ? `We sent a one-time code to ${email}.`
                 : mode === "signup"
@@ -251,12 +251,12 @@ export function AuthForm({
           </div>
 
           {step === "email" && (
-            <div className="grid grid-cols-2 p-1 rounded-xl bg-[#111111] border border-[#262626]">
+            <div className="grid grid-cols-2 p-1 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
               <button
                 type="button"
                 onClick={() => switchMode("login")}
                 className={`py-2.5 text-sm font-semibold rounded-lg transition cursor-pointer ${
-                  mode === "login" ? "bg-[#a974ff] text-black" : "text-[#999999] hover:text-white"
+                  mode === "login" ? "bg-[var(--accent)] text-black" : "text-[var(--subtle)] hover:text-[var(--fg)]"
                 }`}
               >
                 Log in
@@ -265,7 +265,7 @@ export function AuthForm({
                 type="button"
                 onClick={() => switchMode("signup")}
                 className={`py-2.5 text-sm font-semibold rounded-lg transition cursor-pointer ${
-                  mode === "signup" ? "bg-[#a974ff] text-black" : "text-[#999999] hover:text-white"
+                  mode === "signup" ? "bg-[var(--accent)] text-black" : "text-[var(--subtle)] hover:text-[var(--fg)]"
                 }`}
               >
                 Sign up
@@ -307,8 +307,8 @@ export function AuthForm({
                         onClick={() => setRole("client")}
                         className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-3 text-left text-sm transition cursor-pointer ${
                           role === "client"
-                            ? "border-[#a974ff] bg-[#a974ff]/15 text-white"
-                            : "border-[#262626] bg-[#111111] text-[#999999] hover:border-[#404040]"
+                            ? "border-[#a974ff] bg-[var(--accent)]/15 text-[var(--fg)]"
+                            : "border-[var(--border)] bg-[var(--surface)] text-[var(--subtle)] hover:border-[#404040]"
                         }`}
                       >
                         <Briefcase className="w-4 h-4 shrink-0" />
@@ -322,8 +322,8 @@ export function AuthForm({
                         onClick={() => setRole("creator")}
                         className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-3 text-left text-sm transition cursor-pointer ${
                           role === "creator"
-                            ? "border-[#a974ff] bg-[#a974ff]/15 text-white"
-                            : "border-[#262626] bg-[#111111] text-[#999999] hover:border-[#404040]"
+                            ? "border-[#a974ff] bg-[var(--accent)]/15 text-[var(--fg)]"
+                            : "border-[var(--border)] bg-[var(--surface)] text-[var(--subtle)] hover:border-[#404040]"
                         }`}
                       >
                         <Camera className="w-4 h-4 shrink-0" />
@@ -336,7 +336,7 @@ export function AuthForm({
                   </div>
 
                   <label className="block space-y-1.5">
-                    <span className="text-xs font-semibold text-[#b3b3b3]">Full name</span>
+                    <span className="text-xs font-semibold text-[var(--muted)]">Full name</span>
                     <input
                       type="text"
                       value={fullName}
@@ -353,7 +353,7 @@ export function AuthForm({
               )}
 
               <label className="block space-y-1.5">
-                <span className="text-xs font-semibold text-[#b3b3b3]">Email address</span>
+                <span className="text-xs font-semibold text-[var(--muted)]">Email address</span>
                 <input
                   type="email"
                   value={email}
@@ -386,7 +386,7 @@ export function AuthForm({
           ) : (
             <form onSubmit={verifyOtp} className="space-y-4">
               <label className="block space-y-1.5">
-                <span className="text-xs font-semibold text-[#b3b3b3]">Verification code</span>
+                <span className="text-xs font-semibold text-[var(--muted)]">Verification code</span>
                 <input
                   ref={otpInputRef}
                   type="text"
@@ -425,7 +425,7 @@ export function AuthForm({
                     setError("");
                     setInfo("");
                   }}
-                  className="text-[#999999] hover:text-white transition cursor-pointer"
+                  className="text-[var(--subtle)] hover:text-[var(--fg)] transition cursor-pointer"
                 >
                   Change email
                 </button>
@@ -433,7 +433,7 @@ export function AuthForm({
                   type="button"
                   disabled={busy || cooldown > 0}
                   onClick={() => void requestOtp(true)}
-                  className="text-[#a974ff] hover:text-[#c7a6ff] disabled:text-[#666666] transition cursor-pointer"
+                  className="text-[var(--accent)] hover:text-[#c7a6ff] disabled:text-[#666666] transition cursor-pointer"
                 >
                   {cooldown > 0 ? `Resend in ${cooldown}s` : "Resend code"}
                 </button>
