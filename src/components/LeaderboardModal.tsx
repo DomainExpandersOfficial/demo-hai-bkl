@@ -241,7 +241,10 @@ export function LeaderboardModal({
         </header>
 
         {/* Scrollable Rankings Body */}
-        <div className="wc-lb-scroll flex-1 overflow-y-auto px-5 sm:px-7 py-5 sm:py-6 space-y-6">
+        <div
+          data-lenis-prevent
+          className="wc-lb-scroll flex-1 overflow-y-auto px-5 sm:px-7 py-5 sm:py-6 space-y-6"
+        >
           {/* Top 3 Podium */}
           <section aria-label="Top three creators" className="space-y-3">
             {/* Rank #1 Spotlight */}

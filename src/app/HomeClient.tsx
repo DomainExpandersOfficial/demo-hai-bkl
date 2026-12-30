@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Star, Trophy } from "lucide-react";
+import { ArrowRight, ArrowUpRight, MapPin, Star, Trophy } from "lucide-react";
 import { initialsForName } from "@/lib/media";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
@@ -142,6 +142,154 @@ function rankCreators(list: Freelancer[]): Freelancer[] {
     if (bLoc !== aLoc) return bLoc - aLoc;
     return (b.skills?.length ?? 0) - (a.skills?.length ?? 0);
   });
+}
+
+function CrewPreviewCard({
+  creator,
+  rank,
+  variant,
+  className = "",
+}: {
+  creator: Freelancer;
+  rank: number;
+  variant: "feature" | "side" | "compact";
+  className?: string;
+}) {
+  const [imgBroken, setImgBroken] = useState(false);
+  const name = cleanCreatorName(creator.name);
+  const specialty =
+    Array.isArray(creator.skills) && creator.skills[0]?.trim()
+      ? creator.skills[0].trim()
+      : (creator.category || "").trim();
+  const location =
+    creator.location && creator.location.toLowerCase() !== "location not set"
+      ? creator.location
+      : "";
+  const ratingNum = Number(creator.rating);
+  const reviewCount = Number(creator.reviewCount ?? 0);
+  const hasRealRating = reviewCount > 0 && Number.isFinite(ratingNum) && ratingNum > 0;
+  const orders = Number(creator.completedOrders ?? 0);
+  const showPhoto = Boolean(creator.avatarUrl) && !imgBroken;
+
+  if (variant === "compact") {
+    return (
+      <Link
+        href={`/freelancers/${creator.id}`}
+        className={`group flex items-center gap-3.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--elevated)] hover:border-[var(--accent-border)] p-3.5 shadow-[var(--shadow-card)] transition-all duration-300 ease-out hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${className}`}
+      >
+        {showPhoto ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={creator.avatarUrl}
+            alt={name}
+            loading="lazy"
+            decoding="async"
+            onError={() => setImgBroken(true)}
+            className="w-11 h-11 rounded-full object-cover ring-1 ring-[var(--border-strong)] bg-[var(--elevated)] shrink-0"
+          />
+        ) : (
+          <span className="w-11 h-11 rounded-full bg-[var(--elevated)] ring-1 ring-[var(--border-strong)] text-[var(--fg)] text-xs font-bold flex items-center justify-center shrink-0">
+            {creator.initials}
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] font-bold tracking-[0.14em] uppercase text-[var(--subtle)] tabular-nums">
+              {String(rank).padStart(2, "0")}
+            </span>
+            {!hasRealRating && (
+              <span className="text-[9.5px] font-semibold uppercase tracking-[0.1em] text-[var(--accent)]">
+                New
+              </span>
+            )}
+          </div>
+          <p className="text-sm font-bold text-[var(--fg)] truncate group-hover:text-[var(--accent)] transition-colors">
+            {name}
+          </p>
+          <p className="text-[11px] text-[var(--subtle)] truncate">
+            {[specialty, location].filter(Boolean).join(" · ") || "WellCraft creator"}
+          </p>
+        </div>
+        <ArrowUpRight className="w-4 h-4 text-[var(--subtle)] group-hover:text-[var(--fg)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
+      </Link>
+    );
+  }
+
+  const isFeature = variant === "feature";
+
+  return (
+    <Link
+      href={`/freelancers/${creator.id}`}
+      className={`group block rounded-2xl border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent-border)] overflow-hidden shadow-[var(--shadow-card)] transition-all duration-300 ease-out hover:-translate-y-1.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${className}`}
+    >
+      <div className={`relative w-full overflow-hidden bg-[var(--elevated)] ${isFeature ? "aspect-[4/3]" : "aspect-[5/3]"}`}>
+        {showPhoto ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={highResAvatar(creator.avatarUrl)}
+            alt={name}
+            loading="lazy"
+            decoding="async"
+            onError={() => setImgBroken(true)}
+            className="w-full h-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+          />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center bg-[radial-gradient(circle_at_30%_25%,var(--accent-soft),transparent_65%)]">
+            <span className={`${isFeature ? "text-3xl" : "text-2xl"} font-black tracking-[-0.03em] text-[var(--fg)]/80`}>
+              {creator.initials}
+            </span>
+          </div>
+        )}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/55 to-transparent"
+        />
+        <span className="absolute top-2.5 left-2.5 rounded-full bg-black/65 backdrop-blur-sm border border-white/15 px-2 py-0.5 text-[10px] font-bold tracking-[0.12em] uppercase text-white tabular-nums">
+          #{String(rank).padStart(2, "0")}
+        </span>
+        {hasRealRating && (
+          <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-black/70 backdrop-blur-sm border border-white/15 px-2 py-0.5 text-[10.5px] font-semibold text-white tabular-nums">
+            <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+            {ratingNum.toFixed(1)}
+          </span>
+        )}
+      </div>
+
+      <div className="p-3.5 space-y-1.5 min-w-0">
+        <div className="flex items-start justify-between gap-2 min-w-0">
+          <div className="min-w-0">
+            <p className={`${isFeature ? "text-[15px]" : "text-sm"} font-bold text-[var(--fg)] truncate group-hover:text-[var(--accent)] transition-colors`}>
+              {name}
+            </p>
+            {specialty && (
+              <p className="text-[11px] font-medium text-[var(--muted)] truncate mt-0.5">
+                {specialty}
+              </p>
+            )}
+          </div>
+          <ArrowUpRight className="w-3.5 h-3.5 mt-0.5 text-[var(--subtle)] group-hover:text-[var(--fg)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
+        </div>
+
+        {(location || orders > 0) && (
+          <div className="pt-2 border-t border-[var(--border)] flex items-center justify-between gap-2 text-[10.5px] text-[var(--subtle)] min-w-0">
+            {location ? (
+              <span className="inline-flex items-center gap-1 min-w-0 truncate">
+                <MapPin className="w-3 h-3 shrink-0" />
+                <span className="truncate">{location}</span>
+              </span>
+            ) : (
+              <span />
+            )}
+            {orders > 0 && (
+              <span className="tabular-nums whitespace-nowrap shrink-0 font-medium text-[var(--muted)]">
+                {orders} {orders === 1 ? "order" : "orders"}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+    </Link>
+  );
 }
 
 export function HomeClient({
@@ -313,39 +461,154 @@ export function HomeClient({
         </section>
 
         {/* 2. DISCOVER TOP CREATORS */}
-        <section className="relative z-10 bg-[var(--bg)] pt-16 sm:pt-20 lg:pt-24 pb-0">
-          <div className="wc-container grid lg:grid-cols-12 gap-8 lg:gap-10 items-end">
+        <section className="relative z-10 bg-[var(--bg)] pt-14 sm:pt-18 lg:pt-20 pb-0">
+          <div className="wc-container grid lg:grid-cols-12 gap-10 lg:gap-10 xl:gap-14 items-center">
+            {/* Left (~45%): Editorial statement + CTAs */}
             <div className="lg:col-span-5 space-y-5">
               <p className="wc-eyebrow">Top creators</p>
-              <h2 className="text-[clamp(2rem,4vw,3.8rem)] font-black leading-[1.04] tracking-[-0.02em] text-[var(--fg)] max-w-xl">
-                Meet the crew brands trust
+              <h2 className="text-[clamp(2.25rem,4.6vw,3.35rem)] lg:text-[clamp(2.1rem,3.4vw,3.25rem)] font-black leading-[0.99] tracking-[-0.03em] text-[var(--fg)]">
+                Meet the crew
+                <br />
+                brands trust
               </h2>
-              <p className="text-[var(--muted)] text-sm sm:text-base leading-relaxed max-w-lg">
-                Discover top-ranked creators, see real work, and start a conversation before you book.
+              <p className="text-[var(--muted)] text-sm sm:text-[15px] leading-relaxed max-w-[38ch]">
+                Vetted editors, shooters, and colorists with real work on file — review portfolios and start a brief directly.
               </p>
               <div className="flex flex-wrap gap-3 pt-1">
                 <Link href="/explore" className="wc-btn-primary">
                   Explore creators
                   <ArrowRight className="w-4 h-4" />
                 </Link>
-                <Link href="/explore?view=showcase" className="wc-btn-outlined">View showcase</Link>
+                <Link href="/explore?view=showcase" className="wc-btn-outlined">
+                  View showcase
+                </Link>
               </div>
+              {rankedCreators.length > 0 && (
+                <div className="pt-2 flex items-center gap-3 text-xs text-[var(--subtle)]">
+                  <div className="flex -space-x-2 shrink-0" aria-hidden="true">
+                    {rankedCreators.slice(0, 4).map((c) =>
+                      c.avatarUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          key={c.id}
+                          src={c.avatarUrl}
+                          alt=""
+                          loading="lazy"
+                          className="w-6 h-6 rounded-full object-cover ring-2 ring-[var(--bg)] bg-[var(--elevated)]"
+                        />
+                      ) : (
+                        <span
+                          key={c.id}
+                          className="w-6 h-6 rounded-full bg-[var(--elevated)] ring-2 ring-[var(--bg)] text-[9px] font-bold text-[var(--muted)] flex items-center justify-center"
+                        >
+                          {c.initials}
+                        </span>
+                      )
+                    )}
+                  </div>
+                  <span className="tabular-nums">
+                    <span className="font-semibold text-[var(--fg)]">{rankedCreators.length}</span>{" "}
+                    {rankedCreators.length === 1 ? "creator" : "creators"} on the roster
+                  </span>
+                </div>
+              )}
             </div>
-            <div className="lg:col-span-7 flex lg:justify-end">
-              <div className="grid grid-cols-3 gap-2 sm:gap-3 w-full max-w-md">
-                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2.5 sm:p-3">
-                  <p className="text-base sm:text-lg font-black text-[var(--fg)]">{String(freelancers.length || 0).padStart(2, "0")}</p>
-                  <p className="text-[9.5px] sm:text-[10px] uppercase tracking-[0.1em] sm:tracking-[0.12em] text-[#8a8a8a] mt-1">Top creators</p>
+
+            {/* Right (~55%): Asymmetric staggered creator showcase */}
+            <div className="lg:col-span-7 min-w-0">
+              {topThree.length === 0 ? (
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-8 text-center space-y-2">
+                  <p className="text-sm font-semibold text-[var(--fg)]">Roster opening soon</p>
+                  <p className="text-xs text-[var(--subtle)] max-w-xs mx-auto">
+                    Real creators appear here automatically as they publish their studio profiles.
+                  </p>
                 </div>
-                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2.5 sm:p-3">
-                  <p className="text-base sm:text-lg font-black text-[var(--fg)]">Real</p>
-                  <p className="text-[9.5px] sm:text-[10px] uppercase tracking-[0.1em] sm:tracking-[0.12em] text-[#8a8a8a] mt-1">Work samples</p>
-                </div>
-                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2.5 sm:p-3">
-                  <p className="text-base sm:text-lg font-black text-[var(--fg)]">Direct</p>
-                  <p className="text-[9.5px] sm:text-[10px] uppercase tracking-[0.1em] sm:tracking-[0.12em] text-[#8a8a8a] mt-1">Messaging</p>
-                </div>
-              </div>
+              ) : (
+                <>
+                  {/* Desktop staggered asymmetric composition */}
+                  <div className="hidden lg:block relative min-h-[368px] xl:min-h-[385px] w-full">
+                    {/* Subtle network connectors suggesting connected talent */}
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 600 380"
+                      fill="none"
+                      className="pointer-events-none absolute inset-0 w-full h-full opacity-60"
+                    >
+                      <path
+                        d="M 160 115 C 260 60, 340 85, 435 140"
+                        stroke="var(--border-strong)"
+                        strokeWidth="1"
+                        strokeDasharray="3 5"
+                      />
+                      <path
+                        d="M 155 210 C 205 270, 260 295, 315 295"
+                        stroke="var(--border-strong)"
+                        strokeWidth="1"
+                        strokeDasharray="3 5"
+                      />
+                      <path
+                        d="M 445 210 C 425 265, 385 292, 345 298"
+                        stroke="var(--border-strong)"
+                        strokeWidth="1"
+                        strokeDasharray="3 5"
+                      />
+                      <circle cx="300" cy="78" r="2.5" fill="var(--accent)" fillOpacity="0.65" />
+                      <circle cx="215" cy="264" r="2" fill="var(--subtle)" fillOpacity="0.55" />
+                    </svg>
+
+                    <CrewPreviewCard
+                      creator={topThree[0]}
+                      rank={1}
+                      variant="feature"
+                      className="relative z-10 hover:z-30 w-[50%] max-w-[270px]"
+                    />
+
+                    {topThree[1] && (
+                      <CrewPreviewCard
+                        creator={topThree[1]}
+                        rank={2}
+                        variant="side"
+                        className="absolute top-6 xl:top-8 right-0 z-20 hover:z-30 w-[46%] max-w-[248px]"
+                      />
+                    )}
+
+                    {topThree[2] && (
+                      <CrewPreviewCard
+                        creator={topThree[2]}
+                        rank={3}
+                        variant="compact"
+                        className="absolute bottom-0 left-[24%] xl:left-[26%] z-20 hover:z-30 w-[54%] max-w-[280px]"
+                      />
+                    )}
+                  </div>
+
+                  {/* Tablet & Mobile clean stack (zero overlap / overflow) */}
+                  <div className="lg:hidden grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <CrewPreviewCard
+                      creator={topThree[0]}
+                      rank={1}
+                      variant="feature"
+                      className="w-full"
+                    />
+                    {topThree[1] && (
+                      <CrewPreviewCard
+                        creator={topThree[1]}
+                        rank={2}
+                        variant="feature"
+                        className="w-full"
+                      />
+                    )}
+                    {topThree[2] && (
+                      <CrewPreviewCard
+                        creator={topThree[2]}
+                        rank={3}
+                        variant="compact"
+                        className="sm:col-span-2 w-full"
+                      />
+                    )}
+                  </div>
+                </>
+              )}
             </div>
           </div>
 
@@ -414,10 +677,10 @@ export function HomeClient({
                 </div>
               ) : (
                 <>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-nowrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                       <span className="inline-flex items-center whitespace-nowrap rounded-full border border-white/15 bg-black/35 backdrop-blur-md px-2.5 sm:px-3.5 py-1 sm:py-1.5 text-[9.5px] sm:text-[10px] font-semibold uppercase tracking-[0.1em] sm:tracking-[0.16em] text-[var(--fg)]/85 shrink-0">
-                        Top Performer #{String(safeActiveIdx + 1).padStart(2, "0")}
+                        Top<span className="hidden sm:inline"> Performer</span> #{String(safeActiveIdx + 1).padStart(2, "0")}
                       </span>
                       <span className="text-xs text-[var(--fg)]/60 hidden sm:inline truncate">
                         {(featuredCreator.reviewCount ?? 0) > 0

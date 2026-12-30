@@ -1,8 +1,9 @@
-﻿import type { Metadata, Viewport } from "next";
+import type { Metadata, Viewport } from "next";
 import { Anton, Inter } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/components/AuthContext";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { SmoothScroll } from "@/components/SmoothScroll";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -115,6 +116,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-screen flex flex-col antialiased overflow-x-clip bg-[var(--bg)] text-[var(--fg)]">
         <ThemeProvider>
+          <SmoothScroll />
           <AuthProvider>{children}</AuthProvider>
         </ThemeProvider>
       </body>
