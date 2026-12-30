@@ -29,6 +29,19 @@ function applyTheme(theme: ThemeMode) {
   root.style.colorScheme = theme;
 }
 
+let transitionTimer: number | undefined;
+
+function animateThemeChange(apply: () => void) {
+  const root = document.documentElement;
+  root.setAttribute("data-theme-transition", "");
+  apply();
+  if (transitionTimer !== undefined) window.clearTimeout(transitionTimer);
+  transitionTimer = window.setTimeout(() => {
+    root.removeAttribute("data-theme-transition");
+    transitionTimer = undefined;
+  }, 950);
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<ThemeMode>("light");
   const [mounted, setMounted] = useState(false);
@@ -44,7 +57,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     setThemeState(next);
     if (typeof window !== "undefined") {
       window.localStorage.setItem(STORAGE_KEY, next);
-      applyTheme(next);
+      animateThemeChange(() => applyTheme(next));
     }
   }, []);
 

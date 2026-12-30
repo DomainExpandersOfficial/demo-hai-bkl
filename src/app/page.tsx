@@ -15,6 +15,11 @@ export default async function HomePage() {
     type: "image/webp",
     fetchPriority: "high",
   });
+  preload("/images/hero-bg-light.webp", {
+    as: "image",
+    type: "image/webp",
+    fetchPriority: "high",
+  });
 
   const [profiles, reviews] = await Promise.all([
     getPublicCreators(),
@@ -51,7 +56,7 @@ export default async function HomePage() {
   });
 
   return (
-    <div className="min-h-screen flex flex-col bg-black text-white">
+    <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--fg)]">
       <HomeClient
         freelancers={freelancers}
         reviews={reviews}
