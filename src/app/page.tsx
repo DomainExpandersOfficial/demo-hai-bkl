@@ -1,6 +1,4 @@
 import { preload } from "react-dom";
-import { Navbar } from "@/components/Navbar";
-import { Footer } from "@/components/Footer";
 import { getPublicCreators, getCreatorCompletedCounts } from "@/lib/creator-data";
 import { getCreatorRatings, getRecentReviews } from "@/lib/client-data";
 import { initialsForName } from "@/lib/media";
@@ -57,12 +55,7 @@ export default async function HomePage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--fg)]">
-      <HomeClient
-        freelancers={freelancers}
-        reviews={reviews}
-        navbar={<Navbar transparentOnTop />}
-        footer={<Footer />}
-      />
+      <HomeClient freelancers={freelancers} reviews={reviews} />
     </div>
   );
 }

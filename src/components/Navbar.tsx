@@ -112,7 +112,7 @@ export function Navbar({ transparentOnTop = false }: { transparentOnTop?: boolea
       <header
         className={`${
           transparentOnTop ? "fixed top-0 left-0 right-0" : "sticky top-0"
-        } z-50 h-[68px] sm:h-[88px] w-full transition-colors`}
+        } z-50 h-[68px] sm:h-[88px] lg:h-[50px] w-full transition-colors`}
       >
         {/* Solid black fade backdrop matching Glimmer's scroll opacity */}
         <div
@@ -129,19 +129,19 @@ export function Navbar({ transparentOnTop = false }: { transparentOnTop?: boolea
           }}
         />
 
-        <div className="wc-container relative z-10 h-full flex items-center gap-8">
+        <div className="wc-container relative z-10 h-full flex items-center gap-8 lg:gap-6">
           {/* Minimal lowercase geometric brand wordmark */}
           <Link
             href="/"
             aria-label="Navigate to WellCraft homepage"
-            className="text-[var(--fg)] text-[26px] sm:text-[30px] font-black tracking-[-0.05em] leading-none shrink-0 hover:opacity-85 transition-opacity"
+            className="text-[var(--fg)] text-[26px] sm:text-[30px] lg:text-[21px] font-black tracking-[-0.05em] leading-none shrink-0 hover:opacity-85 transition-opacity"
           >
             wellcraft<span className="text-[var(--accent)]">.</span>
           </Link>
 
           {/* Desktop Navigation */}
           <nav className="hidden lg:flex flex-1 items-center" aria-label="Main">
-            <ul className="flex items-center gap-7 text-[15px] font-medium text-[var(--fg)] flex-1">
+            <ul className="flex items-center gap-7 lg:gap-5 text-[15px] lg:text-[11.5px] font-medium text-[var(--fg)] flex-1">
               <li>
                 <Link
                   href="/explore"
@@ -165,13 +165,13 @@ export function Navbar({ transparentOnTop = false }: { transparentOnTop?: boolea
                   aria-expanded={dropdownOpen}
                   aria-haspopup="true"
                   aria-controls="for-brands-menu"
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a974ff] ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 lg:px-2.5 lg:py-1 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a974ff] ${
                     dropdownOpen ? "text-[var(--fg)] bg-[var(--elevated)]" : "hover:opacity-70 hover:bg-[var(--elevated)]"
                   }`}
                 >
                   For Brands
                   <ChevronDown
-                    className={`w-4 h-4 transition-transform duration-200 ${
+                    className={`w-4 h-4 lg:w-3.5 lg:h-3.5 transition-transform duration-200 ${
                       dropdownOpen ? "rotate-180" : ""
                     }`}
                   />
@@ -183,7 +183,7 @@ export function Navbar({ transparentOnTop = false }: { transparentOnTop?: boolea
                   role="region"
                   aria-label="For Brands"
                   aria-hidden={!dropdownOpen}
-                  className={`fixed left-0 right-0 top-[88px] border-b border-[var(--border)] py-12 z-40 transition-all duration-200 backdrop-blur-xl ${
+                  className={`fixed left-0 right-0 top-[88px] lg:top-[50px] border-b border-[var(--border)] py-12 lg:py-7 z-40 transition-all duration-200 backdrop-blur-xl ${
                     dropdownOpen
                       ? "opacity-100 pointer-events-auto translate-y-0"
                       : "opacity-0 pointer-events-none -translate-y-2"
@@ -227,10 +227,10 @@ export function Navbar({ transparentOnTop = false }: { transparentOnTop?: boolea
               </li>
 
               {/* Right Auth / Account actions */}
-              <li className="ml-auto flex items-center gap-3">
-                <ThemeToggle />
+              <li className="ml-auto flex items-center gap-3 lg:gap-2">
+                <ThemeToggle className="lg:w-7 lg:h-7 lg:[&>svg]:w-3.5 lg:[&>svg]:h-3.5" />
                 {loading ? (
-                  <span className="h-9 w-24 rounded-full bg-[var(--elevated)] animate-pulse" aria-hidden="true" />
+                  <span className="h-9 lg:h-7 w-24 lg:w-20 rounded-full bg-[var(--elevated)] animate-pulse" aria-hidden="true" />
                 ) : isLoggedIn && user ? (
                   <div ref={accountRef} className="relative">
                     <button
@@ -238,13 +238,13 @@ export function Navbar({ transparentOnTop = false }: { transparentOnTop?: boolea
                       onClick={() => setAccountOpen((v) => !v)}
                       aria-expanded={accountOpen}
                       aria-haspopup="menu"
-                      className="inline-flex items-center gap-2.5 rounded-full border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--elevated)] hover:border-[var(--border-strong)] pl-1.5 pr-3 py-1.5 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a974ff]"
+                      className="inline-flex items-center gap-2.5 lg:gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--elevated)] hover:border-[var(--border-strong)] pl-1.5 pr-3 py-1.5 lg:pl-1 lg:pr-2 lg:py-0.5 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a974ff]"
                     >
-                      <span className="w-7 h-7 rounded-full bg-[var(--fg)] text-[var(--fg-inverse)] text-[11px] font-black flex items-center justify-center shrink-0">
+                      <span className="w-7 h-7 lg:w-5 lg:h-5 rounded-full bg-[var(--fg)] text-[var(--fg-inverse)] text-[11px] lg:text-[9px] font-black flex items-center justify-center shrink-0">
                         {initialsForName(user.fullName)}
                       </span>
-                      <span className="text-sm font-medium text-[var(--fg)] max-w-[120px] truncate">{firstName}</span>
-                      <ChevronDown className={`w-3.5 h-3.5 text-[var(--subtle)] transition-transform duration-200 ${accountOpen ? "rotate-180 text-[var(--fg)]" : ""}`} />
+                      <span className="text-sm lg:text-[11.5px] font-medium text-[var(--fg)] max-w-[120px] truncate">{firstName}</span>
+                      <ChevronDown className={`w-3.5 h-3.5 lg:w-3 lg:h-3 text-[var(--subtle)] transition-transform duration-200 ${accountOpen ? "rotate-180 text-[var(--fg)]" : ""}`} />
                     </button>
 
                     {accountOpen && (
@@ -314,11 +314,11 @@ export function Navbar({ transparentOnTop = false }: { transparentOnTop?: boolea
                   <>
                     <Link
                       href="/auth"
-                      className="text-[15px] font-medium text-[var(--fg)] hover:opacity-70 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a974ff]"
+                      className="text-[15px] lg:text-[11.5px] font-medium text-[var(--fg)] hover:opacity-70 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a974ff]"
                     >
                       Login
                     </Link>
-                    <Link href="/auth?mode=signup" className="wc-btn-primary">
+                    <Link href="/auth?mode=signup" className="wc-btn-primary lg:!px-3.5 lg:!py-2 lg:!text-[11px]">
                       Get Started
                     </Link>
                   </>

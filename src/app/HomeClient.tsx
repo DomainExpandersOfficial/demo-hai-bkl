@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Star } from "lucide-react";
+import { ArrowRight, Star, Trophy } from "lucide-react";
 import { initialsForName } from "@/lib/media";
+import { Navbar } from "@/components/Navbar";
+import { Footer } from "@/components/Footer";
+import { LeaderboardModal } from "@/components/LeaderboardModal";
 import { useTheme } from "@/components/ThemeProvider";
 import type { Freelancer } from "@/types";
 import type { BookingReviewRecord } from "@/types/creator";
@@ -73,14 +76,18 @@ function DisciplineRow({
   const activeImage = theme === "dark" ? image : lightImage;
 
   return (
-    <li className="border-b border-[var(--border-strong)] first:border-t py-6 sm:py-8 relative flex items-center">
+    <li
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+      className="border-b border-[var(--border-strong)] first:border-t py-6 sm:py-8 relative flex items-center"
+    >
       <Link
         href={href}
-        onPointerEnter={() => setHovered(true)}
-        onPointerLeave={() => setHovered(false)}
         onFocus={() => setHovered(true)}
         onBlur={() => setHovered(false)}
-        className="font-display uppercase text-[clamp(3.25rem,11vw,10rem)] leading-[1.02] text-[var(--subtle)] hover:text-[var(--fg)] focus-visible:text-[var(--fg)] transition-colors duration-200 relative z-10 pr-4"
+        className={`wc-discipline-link font-display uppercase text-[clamp(3.25rem,11vw,10rem)] lg:text-[clamp(4rem,8vw,7rem)] leading-[1.02] relative z-10 pr-4 ${
+          hovered ? "is-active" : ""
+        }`}
       >
         {name}
       </Link>
@@ -90,7 +97,7 @@ function DisciplineRow({
         aria-hidden={!hovered}
         loading="lazy"
         decoding="async"
-        className={`hidden sm:block pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 w-[320px] lg:w-[460px] aspect-video object-cover rounded-xl z-0 transition-all duration-500 shadow-xl shadow-black/15 ring-1 ring-black/10 dark:shadow-2xl dark:shadow-black/70 dark:ring-white/10 ${
+        className={`hidden sm:block pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 w-[300px] lg:w-[420px] aspect-video object-cover rounded-xl z-[5] transition-all duration-500 shadow-xl shadow-black/15 ring-1 ring-black/10 dark:shadow-2xl dark:shadow-black/70 dark:ring-white/10 ${
           hovered ? "opacity-100 scale-105" : "opacity-0 scale-95"
         }`}
       />
@@ -106,18 +113,46 @@ function highResAvatar(url?: string | null): string {
     .replace(/([?&])q=\d+/, "$1q=85");
 }
 
+function cleanCreatorName(raw?: string | null): string {
+  const name = (raw || "").trim();
+  if (!name) return "WellCraft Creator";
+  // Never expose raw email addresses in public home/leaderboard surfaces.
+  return name.includes("@") ? name.split("@")[0] || "Creator" : name;
+}
+
+function rankCreators(list: Freelancer[]): Freelancer[] {
+  return [...list].sort((a, b) => {
+    const aHasEmailName = (a.name || "").includes("@") ? 1 : 0;
+    const bHasEmailName = (b.name || "").includes("@") ? 1 : 0;
+    if (aHasEmailName !== bHasEmailName) return aHasEmailName - bHasEmailName;
+    if ((b.completedOrders ?? 0) !== (a.completedOrders ?? 0)) {
+      return (b.completedOrders ?? 0) - (a.completedOrders ?? 0);
+    }
+    const aRated = (a.reviewCount ?? 0) > 0 ? Number(a.rating) || 0 : 0;
+    const bRated = (b.reviewCount ?? 0) > 0 ? Number(b.rating) || 0 : 0;
+    if (bRated !== aRated) return bRated - aRated;
+    if ((b.reviewCount ?? 0) !== (a.reviewCount ?? 0)) {
+      return (b.reviewCount ?? 0) - (a.reviewCount ?? 0);
+    }
+    const aAvatar = a.avatarUrl ? 1 : 0;
+    const bAvatar = b.avatarUrl ? 1 : 0;
+    if (bAvatar !== aAvatar) return bAvatar - aAvatar;
+    const aLoc = a.location && a.location.toLowerCase() !== "location not set" ? 1 : 0;
+    const bLoc = b.location && b.location.toLowerCase() !== "location not set" ? 1 : 0;
+    if (bLoc !== aLoc) return bLoc - aLoc;
+    return (b.skills?.length ?? 0) - (a.skills?.length ?? 0);
+  });
+}
+
 export function HomeClient({
   freelancers,
   reviews,
-  navbar,
-  footer,
 }: {
   freelancers: Freelancer[];
   reviews: BookingReviewRecord[];
-  navbar: ReactNode;
-  footer: ReactNode;
 }) {
   const [activeCreatorIdx, setActiveCreatorIdx] = useState(0);
+  const [leaderboardOpen, setLeaderboardOpen] = useState(false);
   const [bgReady, setBgReady] = useState(false);
   const heroVisualRef = useRef<HTMLDivElement>(null);
   const darkHeroImgRef = useRef<HTMLImageElement>(null);
@@ -158,8 +193,10 @@ export function HomeClient({
     };
   }, []);
 
-  const safeActiveIdx = activeCreatorIdx < freelancers.length ? activeCreatorIdx : 0;
-  const featuredCreator = freelancers[safeActiveIdx] ?? null;
+  const rankedCreators = rankCreators(freelancers);
+  const topThree = rankedCreators.slice(0, 3);
+  const safeActiveIdx = activeCreatorIdx < topThree.length ? activeCreatorIdx : 0;
+  const featuredCreator = topThree[safeActiveIdx] ?? null;
   const marqueeHalf =
     reviews.length === 0
       ? []
@@ -191,9 +228,9 @@ export function HomeClient({
             onError={() => {
               if (document.documentElement.dataset.theme === "dark") setBgReady(true);
             }}
-            className="wc-hero-img w-full h-full object-cover opacity-70"
+            className="wc-hero-img w-full h-full object-cover opacity-85"
           />
-          <div className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-black/65 to-transparent" />
+          <div className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-black/70 to-transparent" />
           <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black via-black/45 to-transparent" />
         </div>
         <div className="wc-hero-layer wc-hero-layer-light absolute inset-0">
@@ -210,27 +247,26 @@ export function HomeClient({
             onError={() => {
               if (document.documentElement.dataset.theme !== "dark") setBgReady(true);
             }}
-            className="wc-hero-img w-full h-full object-cover opacity-70"
+            className="wc-hero-img w-full h-full object-cover opacity-95"
           />
-          {/* Soft center veil keeps dark hero typography legible over the camera lens */}
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_62%_58%_at_50%_46%,rgba(250,250,248,0.88)_0%,rgba(250,250,248,0.58)_55%,rgba(250,250,248,0.18)_100%)]" />
-          <div className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-[var(--bg)]/85 to-transparent" />
-          <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[var(--bg)] via-[var(--bg)]/60 to-transparent" />
+          <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[var(--bg)]/65 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[var(--bg)] via-[var(--bg)]/35 to-transparent" />
         </div>
       </div>
 
+      {/* No z-index on this wrapper or <main> so .wc-hero-negative blends directly against heroVisualRef */}
       <div
-        className={`relative z-10 flex flex-col flex-1 transition-opacity duration-200 ${
-          bgReady ? "opacity-100" : "opacity-0 pointer-events-none"
+        className={`flex flex-col flex-1 ${
+          bgReady ? "" : "opacity-0 pointer-events-none"
         }`}
       >
-      {navbar}
-      <main className="relative z-10 flex-1">
+      <Navbar transparentOnTop />
+      <main className="flex-1">
         {/* 1. FULL-BLEED EDITORIAL HERO */}
         <section className="relative min-h-screen lg:min-h-0 flex flex-col items-center justify-center lg:justify-start wc-hero-section">
-          <div className="wc-container relative z-10 flex flex-col items-center justify-center text-center pt-28 pb-32 gap-7 sm:gap-9 lg:pt-[104px] lg:pb-8 lg:gap-5">
-            <p className={`wc-eyebrow lg:!text-[8.5px] ${bgReady ? "wc-hero-enter" : "opacity-0"}`}>Creative production network</p>
-            <h1 className={`font-display uppercase text-[var(--fg)] text-[clamp(3.75rem,12vw,11rem)] lg:text-[5rem] xl:text-[5.75rem] 2xl:text-[7rem] leading-[1.02] tracking-[-0.01em] dark:drop-shadow-[0_4px_36px_rgba(0,0,0,0.4)] ${bgReady ? "wc-hero-enter wc-hero-enter-delay-1" : "opacity-0"}`}>
+          <div className="wc-container flex flex-col items-center justify-center text-center pt-28 pb-32 gap-7 sm:gap-9 lg:pt-[68px] lg:pb-8 lg:gap-5">
+            <p className="wc-eyebrow wc-hero-negative lg:!text-[8.5px]">Creative production network</p>
+            <h1 className="wc-hero-negative font-display uppercase text-[clamp(3.75rem,12vw,11rem)] lg:text-[5rem] xl:text-[5.75rem] 2xl:text-[7rem] leading-[1.02] tracking-[-0.01em]">
               Make
               <br />
               Dream
@@ -238,24 +274,28 @@ export function HomeClient({
               Shoots Work
             </h1>
 
-            <p className={`text-base sm:text-lg lg:text-[13px] font-semibold text-[var(--fg)] max-w-[460px] lg:max-w-[330px] leading-snug ${bgReady ? "wc-hero-enter wc-hero-enter-delay-2" : "opacity-0"}`}>
+            <p className="relative z-10 text-base sm:text-lg lg:text-[13px] font-semibold text-[var(--fg)] max-w-[460px] lg:max-w-[340px] leading-snug rounded-2xl px-4 py-2.5 backdrop-blur-md bg-white/75 dark:bg-transparent dark:backdrop-blur-none dark:px-0 dark:py-0">
               WellCraft is the all-in-one creative production platform where brands
               and camera crews bring stories to life.
             </p>
 
-            <div className={`flex w-full max-w-sm sm:max-w-none flex-col sm:flex-row items-center justify-center gap-3 lg:gap-2.5 ${bgReady ? "wc-hero-enter wc-hero-enter-delay-3" : "opacity-0"}`}>
-              <Link href="/explore" className="wc-btn-outlined w-full sm:w-auto px-7 py-3.5 lg:!px-5 lg:!py-2.5 lg:!text-[11px]">
+            <div className="relative z-10 flex w-full max-w-sm sm:max-w-none flex-col sm:flex-row items-center justify-center gap-3 lg:gap-2.5">
+              <Link
+                href="/explore"
+                className="wc-btn-outlined w-full sm:w-auto px-7 py-3.5 lg:!px-5 lg:!py-2.5 lg:!text-[11px] backdrop-blur-md shadow-sm"
+                style={{ backgroundColor: "rgba(var(--bg-rgb), 0.78)" }}
+              >
                 Browse talent
               </Link>
-              <Link href="/auth?mode=signup" className="wc-btn-primary w-full sm:w-auto px-7 py-3.5 lg:!px-5 lg:!py-2.5 lg:!text-[11px]">
+              <Link href="/auth?mode=signup" className="wc-btn-primary w-full sm:w-auto px-7 py-3.5 lg:!px-5 lg:!py-2.5 lg:!text-[11px] shadow-md">
                 Get started
               </Link>
             </div>
           </div>
 
-          <div ref={trustedRef} className="absolute inset-x-0 bottom-6 sm:bottom-10 lg:relative lg:inset-auto lg:w-full lg:pb-8 z-10 px-5">
-            <div className="flex flex-wrap items-center justify-center gap-x-5 sm:gap-x-10 lg:gap-x-7 gap-y-2 text-[var(--fg)]/75">
-              <span className="w-full sm:w-auto text-center text-[10px] sm:text-xs lg:text-[9px] font-medium tracking-[0.18em] uppercase text-[var(--fg)]/60">
+          <div ref={trustedRef} className="absolute inset-x-0 bottom-6 sm:bottom-10 lg:relative lg:inset-auto lg:w-full lg:pb-8 px-5">
+            <div className="wc-hero-negative flex flex-wrap items-center justify-center gap-x-5 sm:gap-x-10 lg:gap-x-7 gap-y-2 opacity-85">
+              <span className="w-full sm:w-auto text-center text-[10px] sm:text-xs lg:text-[9px] font-medium tracking-[0.18em] uppercase opacity-75">
                 Core crafts
               </span>
               {["REEL EDITING", "4K CINEMA", "COLOR GRADING", "PHOTO RETOUCH", "WEDDING FILM"].map(
@@ -273,7 +313,7 @@ export function HomeClient({
         </section>
 
         {/* 2. DISCOVER TOP CREATORS */}
-        <section className="pt-16 sm:pt-20 lg:pt-24 pb-0">
+        <section className="relative z-10 bg-[var(--bg)] pt-16 sm:pt-20 lg:pt-24 pb-0">
           <div className="wc-container grid lg:grid-cols-12 gap-8 lg:gap-10 items-end">
             <div className="lg:col-span-5 space-y-5">
               <p className="wc-eyebrow">Top creators</p>
@@ -292,18 +332,18 @@ export function HomeClient({
               </div>
             </div>
             <div className="lg:col-span-7 flex lg:justify-end">
-              <div className="grid grid-cols-3 gap-3 w-full max-w-md">
-                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3">
-                  <p className="text-lg font-black text-[var(--fg)]">{String(freelancers.length || 0).padStart(2, "0")}</p>
-                  <p className="text-[10px] uppercase tracking-[0.12em] text-[#8a8a8a] mt-1">Top creators</p>
+              <div className="grid grid-cols-3 gap-2 sm:gap-3 w-full max-w-md">
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2.5 sm:p-3">
+                  <p className="text-base sm:text-lg font-black text-[var(--fg)]">{String(freelancers.length || 0).padStart(2, "0")}</p>
+                  <p className="text-[9.5px] sm:text-[10px] uppercase tracking-[0.1em] sm:tracking-[0.12em] text-[#8a8a8a] mt-1">Top creators</p>
                 </div>
-                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3">
-                  <p className="text-lg font-black text-[var(--fg)]">Real</p>
-                  <p className="text-[10px] uppercase tracking-[0.12em] text-[#8a8a8a] mt-1">Work samples</p>
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2.5 sm:p-3">
+                  <p className="text-base sm:text-lg font-black text-[var(--fg)]">Real</p>
+                  <p className="text-[9.5px] sm:text-[10px] uppercase tracking-[0.1em] sm:tracking-[0.12em] text-[#8a8a8a] mt-1">Work samples</p>
                 </div>
-                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3">
-                  <p className="text-lg font-black text-[var(--fg)]">Direct</p>
-                  <p className="text-[10px] uppercase tracking-[0.12em] text-[#8a8a8a] mt-1">Messaging</p>
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2.5 sm:p-3">
+                  <p className="text-base sm:text-lg font-black text-[var(--fg)]">Direct</p>
+                  <p className="text-[9.5px] sm:text-[10px] uppercase tracking-[0.1em] sm:tracking-[0.12em] text-[#8a8a8a] mt-1">Messaging</p>
                 </div>
               </div>
             </div>
@@ -311,7 +351,7 @@ export function HomeClient({
 
           <div className="mt-10 sm:mt-12 relative w-full overflow-hidden border-y border-white/10 bg-black min-h-[540px] sm:min-h-[640px] lg:min-h-[700px] wc-dark-stage">
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-              {bgReady && freelancers.map((creator, idx) =>
+              {bgReady && topThree.map((creator, idx) =>
                 creator.avatarUrl ? (
                   <img
                     key={`ambient-${creator.id}`}
@@ -330,14 +370,14 @@ export function HomeClient({
               <div className="absolute inset-0 bg-[radial-gradient(ellipse_85%_80%_at_65%_45%,transparent_0%,rgba(0,0,0,0.45)_62%,rgba(0,0,0,0.92)_100%)]" />
             </div>
 
-            {bgReady && freelancers.length > 0 && (
+            {bgReady && topThree.length > 0 && (
               <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-end justify-center sm:justify-end">
-                {freelancers.map((creator, idx) =>
+                {topThree.map((creator, idx) =>
                   creator.avatarUrl ? (
                     <img
                       key={`portrait-${creator.id}`}
                       src={highResAvatar(creator.avatarUrl)}
-                      alt={creator.name}
+                      alt={cleanCreatorName(creator.name)}
                       loading={idx === safeActiveIdx ? "eager" : "lazy"}
                       decoding="async"
                       className={`absolute bottom-0 right-1/2 translate-x-1/2 sm:translate-x-0 sm:right-[3vw] lg:right-[7vw] h-[88%] sm:h-[96%] w-[110%] sm:w-[62vw] lg:w-[46vw] max-w-[780px] object-cover object-top transition-all duration-700 [mask-image:radial-gradient(ellipse_66%_84%_at_52%_46%,black_28%,rgba(0,0,0,0.62)_54%,transparent_86%)] sm:[mask-image:radial-gradient(ellipse_56%_76%_at_50%_48%,black_22%,rgba(0,0,0,0.55)_50%,transparent_80%)] ${
@@ -374,32 +414,53 @@ export function HomeClient({
                 </div>
               ) : (
                 <>
-                  <div className="flex items-center gap-3">
-                    <span className="inline-flex items-center rounded-full border border-white/15 bg-black/35 backdrop-blur-md px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--fg)]/85">
-                      Top Performer #{String(safeActiveIdx + 1).padStart(2, "0")}
-                    </span>
-                    <span className="text-xs text-[var(--fg)]/60 hidden sm:inline">
-                      {(featuredCreator.reviewCount ?? 0) > 0
-                        ? `${(Number.isFinite(Number(featuredCreator.rating)) ? Number(featuredCreator.rating) : 0).toFixed(1)} rating`
-                        : "New on WellCraft"}
-                    </span>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                      <span className="inline-flex items-center whitespace-nowrap rounded-full border border-white/15 bg-black/35 backdrop-blur-md px-2.5 sm:px-3.5 py-1 sm:py-1.5 text-[9.5px] sm:text-[10px] font-semibold uppercase tracking-[0.1em] sm:tracking-[0.16em] text-[var(--fg)]/85 shrink-0">
+                        Top Performer #{String(safeActiveIdx + 1).padStart(2, "0")}
+                      </span>
+                      <span className="text-xs text-[var(--fg)]/60 hidden sm:inline truncate">
+                        {(featuredCreator.reviewCount ?? 0) > 0
+                          ? `${(Number.isFinite(Number(featuredCreator.rating)) ? Number(featuredCreator.rating) : 0).toFixed(1)} rating`
+                          : "New on WellCraft"}
+                      </span>
+                    </div>
+
+                    {rankedCreators.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setLeaderboardOpen(true)}
+                        aria-haspopup="dialog"
+                        aria-expanded={leaderboardOpen}
+                        className="wc-glass-btn shrink-0 whitespace-nowrap"
+                      >
+                        <Trophy className="w-3.5 h-3.5 text-[#c4b5fd]" />
+                        <span>Leaderboard</span>
+                        <span className="wc-glass-btn-count">{rankedCreators.length}</span>
+                      </button>
+                    )}
                   </div>
 
                   <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
                     {(() => {
-                      const nameParts = (featuredCreator.name || "WellCraft Creator").trim().split(/\s+/).filter(Boolean);
+                      const displayName = cleanCreatorName(featuredCreator.name);
+                      const nameParts = displayName.split(/\s+/).filter(Boolean);
                       const firstName = nameParts[0] || "WellCraft";
-                      const restName = nameParts.slice(1).join(" ") || "Creator";
+                      const restName = nameParts.slice(1).join(" ");
                       const topSkill = Array.isArray(featuredCreator.skills) ? featuredCreator.skills[0] : "";
+                      const hasLocation =
+                        featuredCreator.location &&
+                        featuredCreator.location.toLowerCase() !== "location not set";
                       return (
                         <div className="max-w-xl">
                           <p className="text-[11px] uppercase tracking-[0.18em] text-[var(--fg)]/55 mb-2.5">Featured creator</p>
                           <h3 className="font-display uppercase text-[clamp(2.75rem,6.5vw,5.75rem)] leading-[1.02] text-[var(--fg)]">
                             {firstName}
-                            <span className="block text-[var(--fg)]/70">{restName}</span>
+                            {restName && <span className="block text-[var(--fg)]/70">{restName}</span>}
                           </h3>
                           <p className="mt-4 text-sm sm:text-base text-[#d4d4d4] max-w-md leading-relaxed">
-                            {topSkill || "Top creator"} based in {featuredCreator.location || "India"}. Trusted for quality delivery and clean communication.
+                            {topSkill || "Top creator"}
+                            {hasLocation ? ` based in ${featuredCreator.location}` : ""}. Trusted for quality delivery and clean communication.
                           </p>
                           <div className="mt-6 flex flex-wrap gap-2.5">
                             <Link href={`/freelancers/${featuredCreator.id}`} className="wc-btn-primary !px-5 !py-3 text-sm">View profile</Link>
@@ -409,9 +470,9 @@ export function HomeClient({
                       );
                     })()}
 
-                    {freelancers.length > 1 && (
-                      <div className="flex flex-wrap items-center gap-5 border-t lg:border-t-0 border-white/10 pt-4 lg:pt-0">
-                        {freelancers.map((creator, idx) => (
+                    {topThree.length > 1 && (
+                      <div className="flex items-center gap-6 border-t lg:border-t-0 border-white/10 pt-4 lg:pt-0 shrink-0">
+                        {topThree.map((creator, idx) => (
                           <button
                             key={creator.id}
                             type="button"
@@ -428,7 +489,7 @@ export function HomeClient({
                               {String(idx + 1).padStart(2, "0")}
                             </span>
                             <span className="text-xs font-medium whitespace-nowrap">
-                              {(creator.name || "Creator").trim().split(/\s+/)[0] || "Creator"}
+                              {cleanCreatorName(creator.name).split(/\s+/)[0] || "Creator"}
                             </span>
                           </button>
                         ))}
@@ -439,11 +500,17 @@ export function HomeClient({
               )}
             </div>
           </div>
+
+          <LeaderboardModal
+            open={leaderboardOpen}
+            creators={rankedCreators}
+            onClose={() => setLeaderboardOpen(false)}
+          />
         </section>
 
         {/* 3. WHY TRUST WELLCRAFT */}
-        <section className="wc-container py-20 sm:py-24 lg:py-32">
-          <div className="grid lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+        <section className="relative z-10 bg-[var(--bg)] py-20 sm:py-24 lg:py-32">
+          <div className="wc-container grid lg:grid-cols-12 gap-12 lg:gap-16 items-start">
             <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-6">
               <p className="wc-eyebrow">Why trust WellCraft</p>
               <h2 className="text-[clamp(2.2rem,4.2vw,3.9rem)] font-black leading-[1.03] tracking-[-0.025em] text-[var(--fg)]">
@@ -502,7 +569,8 @@ export function HomeClient({
         </section>
 
         {/* 4. GIANT HOVER-PREVIEW DISCIPLINE LIST */}
-        <section className="wc-container py-20 lg:py-24">
+        <section className="relative z-10 bg-[var(--bg)] py-20 lg:py-24">
+          <div className="wc-container">
           <div className="max-w-md space-y-4">
             <p className="wc-eyebrow">The work we do</p>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-[var(--fg)] leading-tight">
@@ -514,7 +582,7 @@ export function HomeClient({
             </p>
           </div>
 
-          <ul className="my-12">
+          <ul className="my-12 relative isolate bg-[var(--bg)]">
             {SHOWCASE_DISCIPLINES.map((item) => (
               <DisciplineRow key={item.name} {...item} />
             ))}
@@ -524,10 +592,11 @@ export function HomeClient({
             See all disciplines
             <ArrowRight className="w-4 h-4" />
           </Link>
+          </div>
         </section>
 
         {/* 5. INFINITE HORIZONTAL TESTIMONIAL MARQUEE */}
-        <section className="border-t border-[#1f1f1f] pt-16">
+        <section className="relative z-10 bg-[var(--bg)] border-t border-[var(--border)] pt-16">
           <div className="wc-container text-center mb-10">
             <p className="wc-eyebrow mb-3">Client reviews</p>
             <h2 className="text-3xl sm:text-4xl font-black text-[var(--fg)]">
@@ -572,7 +641,7 @@ export function HomeClient({
                       return (
                         <li
                           key={`${dup}-${review.id}-${idx}`}
-                          className="w-[300px] sm:w-[440px] pr-10 sm:pr-24 shrink-0"
+                          className="w-[260px] sm:w-[440px] pr-6 sm:pr-24 shrink-0"
                         >
                           <article className="flex flex-col items-center text-center">
                             <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#1a1a1a] border border-[var(--border-strong)] flex items-center justify-center text-lg font-black text-[var(--fg)]">
@@ -605,7 +674,9 @@ export function HomeClient({
           </aside>
         </section>
       </main>
-      {footer}
+      <div className="relative z-10 bg-[var(--bg)]">
+        <Footer />
+      </div>
       </div>
     </>
   );
