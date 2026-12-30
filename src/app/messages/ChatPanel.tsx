@@ -135,7 +135,7 @@ export function ChatPanel({
         )}
       </div>
 
-      <div className="flex-1 px-4 sm:px-5 py-5 space-y-4 overflow-y-auto min-h-[340px] max-h-[56vh] bg-[radial-gradient(circle_at_top,rgba(169,116,255,0.08),transparent_35%),linear-gradient(180deg,#0a0a0a_0%,#050505_100%)]">
+      <div className="flex-1 px-4 sm:px-5 py-5 space-y-4 overflow-y-auto min-h-[340px] max-h-[56vh] bg-[radial-gradient(circle_at_top,rgba(124,77,255,0.07),transparent_42%),linear-gradient(180deg,#fafaf8_0%,#f1f1ec_100%)] dark:bg-[radial-gradient(circle_at_top,rgba(169,116,255,0.08),transparent_35%),linear-gradient(180deg,#0a0a0a_0%,#050505_100%)]">
         {conversation.booking && (
           <div className="flex justify-center">
             <div className="text-[11px] text-[#bdbdbd] bg-[#141414] border border-[#2a2a2a] rounded-full px-3 py-1.5">

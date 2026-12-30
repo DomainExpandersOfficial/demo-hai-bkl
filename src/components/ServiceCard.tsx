@@ -39,7 +39,7 @@ export function ServiceCard({
   return (
     <article className="wc-service-card group relative flex flex-col h-full min-w-0 rounded-2xl bg-[var(--surface)] border border-[var(--border)] overflow-hidden transition-all duration-300 ease-out hover:-translate-y-1 hover:border-[var(--accent-border)] hover:shadow-[var(--shadow-card-hover)] focus-within:border-[var(--accent)]/70 focus-within:shadow-[var(--shadow-card-hover)]">
       {/* Large 16:10 cover image (~60% of card height) */}
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-[var(--elevated)] shrink-0">
+      <div className="wc-dark-stage relative aspect-[16/10] w-full overflow-hidden bg-[var(--elevated)] shrink-0">
         {imageSrc && brokenImage !== imageSrc ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img

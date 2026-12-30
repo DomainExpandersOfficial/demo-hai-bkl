@@ -92,7 +92,7 @@ export default async function ServiceDetailPage({
               </div>
             </div>
 
-            <div className="h-72 sm:h-[420px] rounded-2xl relative overflow-hidden p-8 flex flex-col justify-between text-white border border-[#262626] bg-[#0f0f0f]">
+            <div className="wc-dark-stage h-72 sm:h-[420px] rounded-2xl relative overflow-hidden p-8 flex flex-col justify-between text-white border border-[#262626] bg-[#0f0f0f]">
               {service.image && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img

@@ -56,7 +56,7 @@ export default async function FreelancerProfilePage({
     <div className="min-h-screen flex flex-col bg-black text-white">
       <Navbar />
 
-      <div className="h-44 sm:h-52 bg-gradient-to-r from-[#1b1340] via-[#0f0b24] to-black border-b border-[#262626]" />
+      <div className="h-44 sm:h-52 bg-gradient-to-r from-[#ece5ff] via-[#f4f1ff] to-[#fafaf8] dark:from-[#1b1340] dark:via-[#0f0b24] dark:to-black border-b border-[var(--border)]" />
 
       <main className="wc-container pb-20 w-full flex-1">
         <div className="bg-[#0f0f0f] rounded-2xl border border-[#262626] p-6 sm:p-8 -mt-16 relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -183,7 +183,7 @@ export default async function FreelancerProfilePage({
                   {showcases.map((post) => {
                     const media = firstShowcaseMedia(post);
                     return (
-                      <div key={post.id} className="group relative h-52 rounded-2xl overflow-hidden border border-[#262626] bg-[#0f0f0f]">
+                      <div key={post.id} className="wc-dark-stage group relative h-52 rounded-2xl overflow-hidden border border-[#262626] bg-[#0f0f0f]">
                         {media?.media_type === "image" ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img

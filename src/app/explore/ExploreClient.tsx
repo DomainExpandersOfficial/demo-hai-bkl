@@ -752,7 +752,7 @@ export function ExploreClient({
                       className="group bg-[#0f0f0f] rounded-2xl border border-[#262626] overflow-hidden flex flex-col hover:border-white/30 transition"
                     >
                       <div
-                        className="relative aspect-video bg-[#080808] overflow-hidden"
+                        className="wc-dark-stage relative aspect-video bg-[#080808] overflow-hidden"
                         onMouseEnter={(e) => {
                           const v = e.currentTarget.querySelector("video");
                           if (v) {

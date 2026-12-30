@@ -66,7 +66,7 @@ export function CreatorCard({
               className="w-12 h-12 rounded-full object-cover ring-1 ring-white/15 bg-[#1a1a1d] transition-all duration-200 group-hover:scale-[1.04] group-hover:ring-[#a974ff]/55"
             />
           ) : (
-            <span className="w-12 h-12 rounded-full bg-gradient-to-br from-[#23194d] to-[#141122] text-[#d2b8ff] flex items-center justify-center text-sm font-bold tracking-wide ring-1 ring-[#a974ff]/25 transition-all duration-200 group-hover:scale-[1.04] group-hover:ring-[#a974ff]/60">
+            <span className="w-12 h-12 rounded-full bg-gradient-to-br from-[#efe8ff] to-[#e4daff] dark:from-[#23194d] dark:to-[#141122] text-[#6d28d9] dark:text-[#d2b8ff] flex items-center justify-center text-sm font-bold tracking-wide ring-1 ring-[#a974ff]/25 transition-all duration-200 group-hover:scale-[1.04] group-hover:ring-[#a974ff]/60">
               {creator.initials}
             </span>
           )}

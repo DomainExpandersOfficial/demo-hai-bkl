@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight, Star } from "lucide-react";
 import { initialsForName } from "@/lib/media";
+import { useTheme } from "@/components/ThemeProvider";
 import type { Freelancer } from "@/types";
 import type { BookingReviewRecord } from "@/types/creator";
 
@@ -13,24 +14,28 @@ const SHOWCASE_DISCIPLINES = [
     href: "/explore",
     image:
       "https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fm=webp&fit=crop&w=960&q=82",
+    lightImage: "/images/disciplines/reel-editing-light.webp",
     alt: "Video editing timeline for short-form reels",
   },
   {
     name: "4K Cinema",
     href: "/explore",
     image: "/images/disciplines/4k-cinema.webp",
+    lightImage: "/images/disciplines/4k-cinema-light.webp",
     alt: "Rigged 4K cinema camera on a film set",
   },
   {
     name: "Photo Retouch",
     href: "/explore",
     image: "/images/disciplines/photo-retouch.webp",
+    lightImage: "/images/disciplines/photo-retouch-light.webp",
     alt: "Color-calibrated monitor showing portrait before and after retouching",
   },
   {
     name: "Color Grading",
     href: "/explore",
     image: "/images/disciplines/color-grading.webp",
+    lightImage: "/images/disciplines/color-grading-light.webp",
     alt: "Cinema color grading suite with trackball console and scopes",
   },
   {
@@ -38,13 +43,15 @@ const SHOWCASE_DISCIPLINES = [
     href: "/explore",
     image:
       "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fm=webp&fit=crop&w=960&q=82",
+    lightImage: "/images/disciplines/wedding-film-light.webp",
     alt: "Cinematic outdoor wedding couple shot",
   },
   {
     name: "Podcast Production",
     href: "/explore",
     image: "/images/disciplines/podcast-production.webp",
-    alt: "Dark acoustic video podcast studio with broadcast microphones",
+    lightImage: "/images/disciplines/podcast-production-light.webp",
+    alt: "Acoustic video podcast studio with broadcast microphones",
   },
 ];
 
@@ -52,17 +59,21 @@ function DisciplineRow({
   name,
   href,
   image,
+  lightImage,
   alt,
 }: {
   name: string;
   href: string;
   image: string;
+  lightImage: string;
   alt: string;
 }) {
   const [hovered, setHovered] = useState(false);
+  const { theme } = useTheme();
+  const activeImage = theme === "dark" ? image : lightImage;
 
   return (
-    <li className="border-b border-[#4d4d4d] first:border-t py-6 sm:py-8 relative flex items-center">
+    <li className="border-b border-[var(--border-strong)] first:border-t py-6 sm:py-8 relative flex items-center">
       <Link
         href={href}
         onPointerEnter={() => setHovered(true)}
@@ -74,12 +85,12 @@ function DisciplineRow({
         {name}
       </Link>
       <img
-        src={image}
+        src={activeImage}
         alt={hovered ? alt : ""}
         aria-hidden={!hovered}
         loading="lazy"
         decoding="async"
-        className={`hidden sm:block pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 w-[320px] lg:w-[460px] aspect-video object-cover rounded-xl z-0 transition-all duration-500 shadow-2xl shadow-black/70 ring-1 ring-white/10 ${
+        className={`hidden sm:block pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 w-[320px] lg:w-[460px] aspect-video object-cover rounded-xl z-0 transition-all duration-500 shadow-xl shadow-black/15 ring-1 ring-black/10 dark:shadow-2xl dark:shadow-black/70 dark:ring-white/10 ${
           hovered ? "opacity-100 scale-105" : "opacity-0 scale-95"
         }`}
       />
@@ -109,11 +120,16 @@ export function HomeClient({
   const [activeCreatorIdx, setActiveCreatorIdx] = useState(0);
   const [bgReady, setBgReady] = useState(false);
   const heroVisualRef = useRef<HTMLDivElement>(null);
-  const heroImgRef = useRef<HTMLImageElement>(null);
+  const darkHeroImgRef = useRef<HTMLImageElement>(null);
+  const lightHeroImgRef = useRef<HTMLImageElement>(null);
   const trustedRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (heroImgRef.current?.complete) {
+    const activeImg =
+      document.documentElement.dataset.theme === "dark"
+        ? darkHeroImgRef.current
+        : lightHeroImgRef.current;
+    if (activeImg?.complete) {
       setBgReady(true);
       return;
     }
@@ -163,14 +179,18 @@ export function HomeClient({
       >
         <div className="wc-hero-layer wc-hero-layer-dark absolute inset-0">
           <img
-            ref={heroImgRef}
+            ref={darkHeroImgRef}
             src="/images/hero-bg.webp"
             alt=""
             loading="eager"
             decoding="sync"
             fetchPriority="high"
-            onLoad={() => setBgReady(true)}
-            onError={() => setBgReady(true)}
+            onLoad={() => {
+              if (document.documentElement.dataset.theme === "dark") setBgReady(true);
+            }}
+            onError={() => {
+              if (document.documentElement.dataset.theme === "dark") setBgReady(true);
+            }}
             className="wc-hero-img w-full h-full object-cover opacity-70"
           />
           <div className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-black/65 to-transparent" />
@@ -178,14 +198,24 @@ export function HomeClient({
         </div>
         <div className="wc-hero-layer wc-hero-layer-light absolute inset-0">
           <img
+            ref={lightHeroImgRef}
             src="/images/hero-bg-light.webp"
             alt=""
             loading="eager"
-            decoding="async"
-            className="wc-hero-img w-full h-full object-cover"
+            decoding="sync"
+            fetchPriority="high"
+            onLoad={() => {
+              if (document.documentElement.dataset.theme !== "dark") setBgReady(true);
+            }}
+            onError={() => {
+              if (document.documentElement.dataset.theme !== "dark") setBgReady(true);
+            }}
+            className="wc-hero-img w-full h-full object-cover opacity-70"
           />
-          <div className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-white/75 to-transparent" />
-          <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[var(--bg)] via-[var(--bg)]/55 to-transparent" />
+          {/* Soft center veil keeps dark hero typography legible over the camera lens */}
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_62%_58%_at_50%_46%,rgba(250,250,248,0.88)_0%,rgba(250,250,248,0.58)_55%,rgba(250,250,248,0.18)_100%)]" />
+          <div className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-[var(--bg)]/85 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[var(--bg)] via-[var(--bg)]/60 to-transparent" />
         </div>
       </div>
 
@@ -200,7 +230,7 @@ export function HomeClient({
         <section className="relative min-h-screen lg:min-h-0 flex flex-col items-center justify-center lg:justify-start wc-hero-section">
           <div className="wc-container relative z-10 flex flex-col items-center justify-center text-center pt-28 pb-32 gap-7 sm:gap-9 lg:pt-[104px] lg:pb-8 lg:gap-5">
             <p className={`wc-eyebrow lg:!text-[8.5px] ${bgReady ? "wc-hero-enter" : "opacity-0"}`}>Creative production network</p>
-            <h1 className={`font-display uppercase text-[var(--fg)] text-[clamp(3.75rem,12vw,11rem)] lg:text-[5rem] xl:text-[5.75rem] 2xl:text-[7rem] leading-[1.02] tracking-[-0.01em] drop-shadow-[0_4px_36px_rgba(0,0,0,0.4)] ${bgReady ? "wc-hero-enter wc-hero-enter-delay-1" : "opacity-0"}`}>
+            <h1 className={`font-display uppercase text-[var(--fg)] text-[clamp(3.75rem,12vw,11rem)] lg:text-[5rem] xl:text-[5.75rem] 2xl:text-[7rem] leading-[1.02] tracking-[-0.01em] dark:drop-shadow-[0_4px_36px_rgba(0,0,0,0.4)] ${bgReady ? "wc-hero-enter wc-hero-enter-delay-1" : "opacity-0"}`}>
               Make
               <br />
               Dream
@@ -224,8 +254,8 @@ export function HomeClient({
           </div>
 
           <div ref={trustedRef} className="absolute inset-x-0 bottom-6 sm:bottom-10 lg:relative lg:inset-auto lg:w-full lg:pb-8 z-10 px-5">
-            <div className="flex flex-wrap items-center justify-center gap-x-5 sm:gap-x-10 lg:gap-x-7 gap-y-2 text-[var(--fg)]/60">
-              <span className="w-full sm:w-auto text-center text-[10px] sm:text-xs lg:text-[9px] font-medium tracking-[0.18em] uppercase text-[var(--fg)]/45">
+            <div className="flex flex-wrap items-center justify-center gap-x-5 sm:gap-x-10 lg:gap-x-7 gap-y-2 text-[var(--fg)]/75">
+              <span className="w-full sm:w-auto text-center text-[10px] sm:text-xs lg:text-[9px] font-medium tracking-[0.18em] uppercase text-[var(--fg)]/60">
                 Core crafts
               </span>
               {["REEL EDITING", "4K CINEMA", "COLOR GRADING", "PHOTO RETOUCH", "WEDDING FILM"].map(
