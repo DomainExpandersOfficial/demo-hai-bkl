@@ -1,3 +1,4 @@
+import { preload } from "react-dom";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { getPublicCreators, getCreatorCompletedCounts } from "@/lib/creator-data";
@@ -9,6 +10,12 @@ import { HomeClient } from "./HomeClient";
 export const revalidate = 60;
 
 export default async function HomePage() {
+  preload("/images/hero-bg.webp", {
+    as: "image",
+    type: "image/webp",
+    fetchPriority: "high",
+  });
+
   const [profiles, reviews] = await Promise.all([
     getPublicCreators(),
     getRecentReviews(8),
@@ -45,9 +52,12 @@ export default async function HomePage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-black text-white">
-      <Navbar transparentOnTop />
-      <HomeClient freelancers={freelancers} reviews={reviews} />
-      <Footer />
+      <HomeClient
+        freelancers={freelancers}
+        reviews={reviews}
+        navbar={<Navbar transparentOnTop />}
+        footer={<Footer />}
+      />
     </div>
   );
 }

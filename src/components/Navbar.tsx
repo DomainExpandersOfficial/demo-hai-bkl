@@ -200,6 +200,8 @@ export function Navbar({ transparentOnTop = false }: { transparentOnTop?: boolea
                           alt={card.title}
                           width={160}
                           height={90}
+                          loading="lazy"
+                          decoding="async"
                           className="w-40 aspect-video rounded-md object-cover shrink-0 bg-[#1a1a1a] group-hover:opacity-90 transition-opacity"
                         />
                         <div className="space-y-1.5">

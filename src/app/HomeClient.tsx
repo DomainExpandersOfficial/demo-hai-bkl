@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight, Star } from "lucide-react";
 import { initialsForName } from "@/lib/media";
@@ -98,13 +98,28 @@ function highResAvatar(url?: string | null): string {
 export function HomeClient({
   freelancers,
   reviews,
+  navbar,
+  footer,
 }: {
   freelancers: Freelancer[];
   reviews: BookingReviewRecord[];
+  navbar: ReactNode;
+  footer: ReactNode;
 }) {
   const [activeCreatorIdx, setActiveCreatorIdx] = useState(0);
+  const [bgReady, setBgReady] = useState(false);
   const heroVisualRef = useRef<HTMLDivElement>(null);
+  const heroImgRef = useRef<HTMLImageElement>(null);
   const trustedRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (heroImgRef.current?.complete) {
+      setBgReady(true);
+      return;
+    }
+    const timer = window.setTimeout(() => setBgReady(true), 2500);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     const updateHeroVisual = () => {
@@ -147,15 +162,26 @@ export function HomeClient({
         style={{ opacity: 1 }}
       >
         <img
-          src="https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fm=webp&fit=crop&w=1600&q=85"
+          ref={heroImgRef}
+          src="/images/hero-bg.webp"
           alt=""
+          loading="eager"
+          decoding="sync"
           fetchPriority="high"
+          onLoad={() => setBgReady(true)}
+          onError={() => setBgReady(true)}
           className="w-full h-full object-cover opacity-70"
         />
         <div className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-black/65 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black via-black/45 to-transparent" />
       </div>
 
+      <div
+        className={`relative z-10 flex flex-col flex-1 transition-opacity duration-200 ${
+          bgReady ? "opacity-100" : "opacity-0 pointer-events-none"
+        }`}
+      >
+      {navbar}
       <main className="relative z-10 flex-1">
         {/* 1. FULL-BLEED EDITORIAL HERO */}
         <section className="relative min-h-screen flex flex-col items-center justify-center">
@@ -242,13 +268,13 @@ export function HomeClient({
 
           <div className="mt-10 sm:mt-12 relative w-full overflow-hidden border-y border-white/10 bg-black min-h-[540px] sm:min-h-[640px] lg:min-h-[700px]">
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-              {freelancers.map((creator, idx) =>
+              {bgReady && freelancers.map((creator, idx) =>
                 creator.avatarUrl ? (
                   <img
                     key={`ambient-${creator.id}`}
                     src={highResAvatar(creator.avatarUrl)}
                     alt=""
-                    loading="eager"
+                    loading={idx === safeActiveIdx ? "eager" : "lazy"}
                     decoding="async"
                     className={`absolute inset-0 w-full h-full object-cover scale-125 blur-[88px] saturate-[1.85] brightness-[0.65] transition-opacity duration-700 ${
                       idx === safeActiveIdx ? "opacity-60" : "opacity-0"
@@ -261,7 +287,7 @@ export function HomeClient({
               <div className="absolute inset-0 bg-[radial-gradient(ellipse_85%_80%_at_65%_45%,transparent_0%,rgba(0,0,0,0.45)_62%,rgba(0,0,0,0.92)_100%)]" />
             </div>
 
-            {freelancers.length > 0 && (
+            {bgReady && freelancers.length > 0 && (
               <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-end justify-center sm:justify-end">
                 {freelancers.map((creator, idx) =>
                   creator.avatarUrl ? (
@@ -269,8 +295,7 @@ export function HomeClient({
                       key={`portrait-${creator.id}`}
                       src={highResAvatar(creator.avatarUrl)}
                       alt={creator.name}
-                      loading="eager"
-                      fetchPriority={idx === 0 ? "high" : "auto"}
+                      loading={idx === safeActiveIdx ? "eager" : "lazy"}
                       decoding="async"
                       className={`absolute bottom-0 right-1/2 translate-x-1/2 sm:translate-x-0 sm:right-[3vw] lg:right-[7vw] h-[88%] sm:h-[96%] w-[110%] sm:w-[62vw] lg:w-[46vw] max-w-[780px] object-cover object-top transition-all duration-700 [mask-image:radial-gradient(ellipse_66%_84%_at_52%_46%,black_28%,rgba(0,0,0,0.62)_54%,transparent_86%)] sm:[mask-image:radial-gradient(ellipse_56%_76%_at_50%_48%,black_22%,rgba(0,0,0,0.55)_50%,transparent_80%)] ${
                         idx === safeActiveIdx
@@ -537,6 +562,8 @@ export function HomeClient({
           </aside>
         </section>
       </main>
+      {footer}
+      </div>
     </>
   );
 }
